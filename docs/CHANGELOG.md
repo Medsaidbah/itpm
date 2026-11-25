@@ -1,5 +1,20 @@
 # Mchariee – changelog
 
+## 1.6.0 (in preparation, on branch v1.6)
+
+### What changes for the people who use Mchariee
+
+- **People on this task.** A task's page shows who works on it: the person it is assigned to ("Responsible"), then
+  the people of its subtasks (for a subtask, also the main task's people), each once. On the board, a task's card
+  also shows its subtasks' people as small pictures (three at most, then "+N"). Only active accounts are shown.
+
+### What MTNIMA needs to know
+
+- **No new settings, no database migration.**
+- **How to update:** back up the database and the `itpm_media` volume first, keep the 1.5.0 image, then start the new
+  image with the same `docker.env` and volumes.
+- **Going back to 1.5.0** works on the same database: nothing in it changed.
+
 ## 1.5.0 (2026-11-24)
 
 ### What changes for the people who use Mchariee

@@ -28,7 +28,7 @@ from .forms import (
     TaskForm,
     TeamMemberForm,
 )
-from .models import Attachment, Comment, Notification, Project, ProjectMember, Task
+from .models import Attachment, Comment, Notification, Project, ProjectMember, Task, active_people
 from .notifications import notify_assigned, tell_project_event
 from .money import format_mru
 from .previews import HEAD_SIZE, PREVIEW_HEADERS, preview_type
@@ -429,6 +429,8 @@ def task_detail(request, pk):
         "can_edit": task.can_edit(request.user),
         "can_update_status": task.can_update_status(request.user),
         "can_contribute": task.can_contribute(request.user),
+        # Release 1.6: "People on this task" (the responsible person, then the people of the subtasks)
+        "people_on_task": task.people_on_task(),
         # Release 1.5: the open block (empty for a task blocked before 1.5, or not blocked) and the earlier ones
         "open_block": task.blocks.filter(ended_at__isnull=True).select_related("started_by").first(),
         "earlier_blocks": list(task.blocks.filter(ended_at__isnull=False).select_related("started_by", "ended_by")[:5]),
@@ -679,13 +681,16 @@ def project_board(request, pk):
     """The project's tasks as cards in four columns, one column per status."""
     project = get_object_or_404(visible_projects(request), pk=pk)
     # Cards keep the order people chose by dragging ("position"), then their due date
+    # The subtasks and their people come with the cards in one more query (release 1.6), not one query per card
     tasks = project.tasks.select_related("assignee", "parent", "project").prefetch_related(
-        "depends_on"
+        "depends_on", Prefetch("subtasks", queryset=Task.objects.select_related("assignee"))
     )
     cards_by_status = {status: [] for status in Task.Status.values}
     for task in tasks:
         # Only the people who may change a task's status can drag its card
         task.movable = task.can_update_status(request.user)
+        # Release 1.6: the people of a main task's subtasks, after its own person's picture
+        task.subtask_people = active_people(task.subtasks.all(), leave_out=task.assignee)
         cards_by_status[task.status].append(task)
 
     context = {

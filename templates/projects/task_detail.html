@@ -137,6 +137,30 @@
   </div>
 </div>
 
+{% comment %}
+  Release 1.6: People on this task: the responsible person (the assignee), then the people of the subtasks (for a
+  subtask, of the main task and its sibling subtasks), each once, active accounts only. Links and pictures follow
+  the existing rules ({% person_link %}, {% avatar %}). Not shown when there is nobody.
+{% endcomment %}
+{% with responsible=people_on_task.0 others=people_on_task.1 %}
+{% if responsible or others %}
+<div class="card mb-4" id="people-on-task">
+  <div class="card-header"><h3 class="card-title">{% translate "People on this task" %}</h3></div>
+  <div class="card-body d-flex flex-wrap gap-3">
+    {% if responsible %}
+    <div class="d-flex align-items-center gap-2">
+      {% avatar responsible %}
+      <div><div>{% person_link responsible "text-reset" %}</div><span class="badge bg-blue-lt">{% translate "Responsible" %}</span></div>
+    </div>
+    {% endif %}
+    {% for person in others %}
+    <div class="d-flex align-items-center gap-2">{% avatar person %}{% person_link person "text-reset" %}</div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endwith %}
+
 {# Subtasks (main tasks only: a subtask can't have its own subtasks) #}
 {% if not task.parent %}
 <div class="card mb-4">

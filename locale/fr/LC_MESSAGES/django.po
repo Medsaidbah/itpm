@@ -3134,3 +3134,11 @@ msgstr "Blocages précédents"
 #, python-format
 msgid "Blocked on %(start)s by %(started_by)s, unblocked on %(end)s by %(ended_by)s"
 msgstr "Bloquée le %(start)s par %(started_by)s, débloquée le %(end)s par %(ended_by)s"
+
+#: templates/projects/task_detail.html
+msgid "People on this task"
+msgstr "Personnes sur cette tâche"
+
+#: templates/projects/task_detail.html
+msgid "Responsible"
+msgstr "Responsable"

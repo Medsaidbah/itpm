@@ -347,6 +347,17 @@ def people_visible_to(user):
     return User.objects.filter(Q(pk=user.pk) | Q(pk__in=teammates))
 
 
+def active_people(tasks, leave_out=None):
+    """Release 1.6: the people these tasks are assigned to, each once, sorted by name. Only active accounts, and
+    never `leave_out` (the task's own responsible person, shown first on their own)."""
+    people = {}
+    for task in tasks:
+        person = task.assignee
+        if person is not None and person.is_active and (leave_out is None or person.pk != leave_out.pk):
+            people[person.pk] = person
+    return sorted(people.values(), key=lambda person: str(person).lower())
+
+
 class TaskQuerySet(models.QuerySet):
     def visible_to(self, user):
         """The tasks of the projects this person can see (see ProjectQuerySet.visible_to)."""
@@ -425,6 +436,19 @@ class Task(models.Model):
     def can_edit(self, user):
         """Who may create, edit and delete tasks: the people who can edit the project."""
         return self.project.can_edit(user)
+
+    def people_on_task(self):
+        """Release 1.6: (responsible, others) for the "People on this task" box. Responsible: the task's assignee
+        (None when nobody, or a deactivated account). Others: the people of its subtasks; for a subtask, the main
+        task's assignee and the people of its sibling subtasks. Each once, active accounts only. They are all in
+        the project's team, so whoever sees the task already sees them in the project."""
+        responsible = self.assignee if self.assignee is not None and self.assignee.is_active else None
+        if self.parent_id:
+            group = [self.parent, *self.parent.subtasks.select_related("assignee")]
+        else:
+            group = list(self.subtasks.select_related("assignee"))
+        others = active_people((task for task in group if task.pk != self.pk), leave_out=responsible)
+        return responsible, others
 
     def can_contribute(self, user):
         """Who may comment on the task and add files: everyone who can see it, except an executive (release 1.2),

@@ -56,7 +56,7 @@
           <div class="d-flex align-items-center gap-2 mt-2 small">
             <span class="badge bg-{{ task.priority_color }}-lt">{{ task.get_priority_display }}</span>
             <span class="board-due {% if task.is_overdue %}text-danger{% else %}text-secondary{% endif %}">{{ task.due_date|date:_("d M Y") }}</span>
-            <span class="ms-auto">{% avatar task.assignee "xs" %}</span>
+            <div class="ms-auto d-flex align-items-center gap-1">{% avatar task.assignee "xs" %}{% if task.subtask_people %}{% team_avatars task.subtask_people 3 "xs" %}{% endif %}</div>
           </div>
         </div>
       </div>

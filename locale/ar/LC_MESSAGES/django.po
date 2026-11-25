@@ -3306,3 +3306,11 @@ msgstr "حالات التوقف السابقة"
 #, python-format
 msgid "Blocked on %(start)s by %(started_by)s, unblocked on %(end)s by %(ended_by)s"
 msgstr "توقفت في %(start)s بواسطة %(started_by)s، واستُؤنفت في %(end)s بواسطة %(ended_by)s"
+
+#: templates/projects/task_detail.html
+msgid "People on this task"
+msgstr "الأشخاص في هذه المهمة"
+
+#: templates/projects/task_detail.html
+msgid "Responsible"
+msgstr "المسؤول"
