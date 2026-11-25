@@ -3431,3 +3431,15 @@ msgstr "Archivée le %(date)s par %(person)s"
 #: templates/projects/task_detail.html
 msgid "Archive this task (and its subtasks)? It becomes read-only and leaves the lists. It can be restored."
 msgstr "Archiver cette tâche (et ses sous-tâches) ? Elle passe en lecture seule et quitte les listes. Elle peut être restaurée."
+
+#: projects/archive.py
+msgid "Only admins can delete. Archive it instead: it can be restored."
+msgstr "Seuls les administrateurs peuvent supprimer. Archivez plutôt : on peut restaurer."
+
+#: projects/archive.py
+msgid "Only an archived item can be deleted. Archive it first."
+msgstr "Seul un élément archivé peut être supprimé. Archivez-le d'abord."
+
+#: templates/projects/task_confirm_delete.html
+msgid "This archived task is deleted for good: its comments and files go with it, and this can't be undone. To keep it, restore it or leave it archived."
+msgstr "Cette tâche archivée est supprimée définitivement : ses commentaires et ses fichiers partent avec elle, et c'est irréversible. Pour la garder, restaurez-la ou laissez-la archivée."

@@ -17,12 +17,17 @@ A task of an archived project isn't archived itself: it comes back with the proj
 archived, or a task of an archived project, can't be restored on its own. Tasks that wait for an archived task
 stop waiting for it, silently (Task.waiting_for).
 
+Deleting (the owner's rule): only admins, and only an archived item (a task of an archived project counts), after a
+confirmation; archiving is the normal way to remove something. delete_project() and delete_task() below are the only
+code that deletes a project or a task, and a guard (pre_delete, at the bottom) refuses deleting a project or task
+that isn't archived, whatever the path (the admin panel's delete and bulk delete included).
+
 Only archive_* and restore_* below write archived_at and archived_by. A guard (the signals at the bottom) refuses,
 whatever the path, any other save of an archived project, task, comment, file or team line, and any change of
 archived_at made elsewhere; projects/tests/test_status.py checks every address of the app against it."""
 
 from django.db import transaction
-from django.db.models.signals import m2m_changed, pre_save
+from django.db.models.signals import m2m_changed, pre_delete, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -69,6 +74,42 @@ def restore_problem(task):
     if task.parent_id and task.parent.archived_at is not None:
         return _("This subtask's main task is archived: restore the main task first.")
     return None
+
+
+def can_delete_project(project, user):
+    return user.is_admin and project.is_archived
+
+
+def can_delete_task(task, user):
+    return user.is_admin and task.is_archived
+
+
+def delete_problem(item, user):
+    """Why this person can't delete this project or task, or None."""
+    if not user.is_admin:
+        return _("Only admins can delete. Archive it instead: it can be restored.")
+    if not item.is_archived:
+        return _("Only an archived item can be deleted. Archive it first.")
+    return None
+
+
+# ---------- Deleting ----------
+
+
+def delete_project(project, by):
+    """Its tasks, comments, files and team go with it. The history keeps a trace ("deleted the project")."""
+    problem = delete_problem(project, by)
+    if problem:
+        raise ArchiveRefused(problem)
+    project.delete()
+
+
+def delete_task(task, by):
+    """Its subtasks, comments and files go with it."""
+    problem = delete_problem(task, by)
+    if problem:
+        raise ArchiveRefused(problem)
+    task.delete()
 
 
 # ---------- Archiving and restoring ----------
@@ -201,3 +242,16 @@ def guard_links(sender, instance, action, reverse, pk_set, **kwargs):
         raise ArchivedItemWrite("The links of an archived task can't change.")
     if action == "pre_add" and any(_task_archived_in_database(pk) for pk in waited_for):
         raise ArchivedItemWrite("A task can't start waiting for an archived task.")
+
+
+@receiver(pre_delete, sender=Project, dispatch_uid="delete-guard-project")
+def guard_project_delete(sender, instance, **kwargs):
+    if not _project_archived_in_database(instance.pk):
+        raise ArchivedItemWrite(f"Project {instance.pk} isn't archived: only an archived project is deleted.")
+
+
+@receiver(pre_delete, sender=Task, dispatch_uid="delete-guard-task")
+def guard_task_delete(sender, instance, **kwargs):
+    """Also for the tasks deleted with their archived project or main task (they are archived with them)."""
+    if not _task_archived_in_database(instance.pk):
+        raise ArchivedItemWrite(f"Task {instance.pk} isn't archived: only an archived task is deleted.")

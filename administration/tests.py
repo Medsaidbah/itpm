@@ -5,6 +5,7 @@ and Karim, outside the team. See projects/tests/base.py."""
 
 import shutil
 import tempfile
+from contextlib import contextmanager
 from datetime import timedelta
 
 from axes.models import AccessAttempt
@@ -17,6 +18,7 @@ from PIL import Image
 from accounts.forms import UserAdminChangeForm
 from accounts.models import User, leaves_no_active_admin
 from accounts.pictures import PICTURE_SIZE
+from projects.archive import archive_project, restore_project
 from projects.models import Attachment, Comment, Project, ProjectMember, Task
 from projects.tests.base import TeamTestCase, picture_file
 from projects.tests.test_activity import visible_text
@@ -486,9 +488,11 @@ class ProjectAndTaskListTests(TeamTestCase):
         self.assertEqual(self.project_names("?status=active"), ["Firewall"])
         self.assertEqual(self.project_names("?status=completed"), ["Wi-Fi"])
         self.assertEqual(self.project_names("?q=wi"), ["Wi-Fi"])
-        # Each project can be deleted from here; after that, the admin comes back to this list
-        response = self.client.get("/administration/projects/")
+        # An archived project can be deleted from here (release 1.6); after that, the admin comes back to this list
         delete_page = f"/projects/{self.wifi.pk}/delete/?next=/administration/projects/"
+        self.assertNotContains(self.client.get("/administration/projects/"), delete_page)
+        archive_project(Project.objects.get(pk=self.wifi.pk), by=self.amina)
+        response = self.client.get("/administration/projects/?status=archived")
         self.assertContains(response, delete_page)
         self.assertContains(self.client.get(delete_page), 'href="/administration/projects/" class="btn">Cancel')
         response = self.client.post(delete_page, {"name": "Wi-Fi", "next": "/administration/projects/"})
@@ -600,6 +604,19 @@ class LockedLoginTests(TeamTestCase):
 
 
 class DeleteProjectTests(MediaFolderMixin, TeamTestCase):
+    """Release 1.6: only an archived project is deleted, by an admin (projects/archive.py)."""
+
+    def setUp(self):
+        super().setUp()
+        archive_project(Project.objects.get(pk=self.project.pk), by=self.omar)
+
+    @contextmanager
+    def restored(self):
+        """Adds things to the project while it isn't archived (nothing is added to an archived project)."""
+        restore_project(Project.objects.get(pk=self.project.pk), by=self.omar)
+        yield
+        archive_project(Project.objects.get(pk=self.project.pk), by=self.omar)
+
     def test_only_admins_delete_projects(self):
         address = f"/projects/{self.project.pk}/delete/"
         for person, status in [(self.omar, 403), (self.sara, 403), (self.karim, 404)]:
@@ -607,13 +624,21 @@ class DeleteProjectTests(MediaFolderMixin, TeamTestCase):
             self.assertEqual(self.client.get(address).status_code, status)
             self.assertEqual(self.client.post(address, {"name": "Firewall"}).status_code, status)
         self.assertTrue(Project.objects.filter(pk=self.project.pk).exists())
-        self.login(self.omar)  # the manager edits the project, but sees no Delete button
-        self.assertNotContains(self.client.get(f"/projects/{self.project.pk}/edit/"), address)
+        self.login(self.omar)  # the manager sees the archived project, but no Delete button
+        self.assertNotContains(self.client.get(f"/projects/{self.project.pk}/"), address)
+
+    def test_only_an_archived_project(self):
+        active = Project.objects.create(name="Active", manager=self.omar)
+        self.login(self.amina)
+        for send in (self.client.get, self.client.post):
+            self.assertEqual(send(f"/projects/{active.pk}/delete/", {"name": "Active"}).status_code, 403)
+        self.assertTrue(Project.objects.filter(pk=active.pk).exists())
+        self.assertNotContains(self.client.get(f"/projects/{active.pk}/"), f"/projects/{active.pk}/delete/")
 
     def test_the_name_must_be_typed(self):
         self.login(self.amina)
         delete_page = f"/projects/{self.project.pk}/delete/"
-        self.assertContains(self.client.get(f"/projects/{self.project.pk}/edit/"), delete_page)  # the button
+        self.assertContains(self.client.get(f"/projects/{self.project.pk}/"), delete_page)  # the button
         for typed in ("", "firewall", "Firewal"):
             response = self.client.post(delete_page, {"name": typed})
             self.assertEqual(response.status_code, 200)
@@ -627,17 +652,19 @@ class DeleteProjectTests(MediaFolderMixin, TeamTestCase):
         self.assertRedirects(response, "/projects/")
 
     def test_the_page_says_what_will_be_deleted(self):
-        Comment.objects.create(task=self.task, author=self.sara, body="Rack ready")
+        with self.restored():
+            Comment.objects.create(task=self.task, author=self.sara, body="Rack ready")
         self.login(self.amina)
         context = self.client.get(f"/projects/{self.project.pk}/delete/").context
         counts = [context[name] for name in ("task_count", "comment_count", "file_count", "team_count")]
         self.assertEqual(counts, [1, 1, 0, 2])
 
     def test_everything_in_the_project_goes_but_the_people_stay(self):
-        Task.objects.create(project=self.project, title="Rack it", parent=self.task)
-        Comment.objects.create(task=self.task, author=self.sara, body="Rack ready")
-        attachment = Attachment.objects.create(task=self.task, uploaded_by=self.sara,
-                                               file=SimpleUploadedFile("plan.pdf", b"%PDF-1.4"))
+        with self.restored():
+            Task.objects.create(project=self.project, title="Rack it", parent=self.task)
+            Comment.objects.create(task=self.task, author=self.sara, body="Rack ready")
+            attachment = Attachment.objects.create(task=self.task, uploaded_by=self.sara,
+                                                   file=SimpleUploadedFile("plan.pdf", b"%PDF-1.4"))
         storage, file_name = attachment.file.storage, attachment.file.name
         self.login(self.amina)
         with self.captureOnCommitCallbacks(execute=True):  # files are deleted once the change is final

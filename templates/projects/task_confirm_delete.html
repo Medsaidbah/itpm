@@ -17,7 +17,7 @@
         <p class="text-danger">{% blocktranslate count counter=count %}Its {{ counter }} subtask will be deleted too.{% plural %}Its {{ counter }} subtasks will be deleted too.{% endblocktranslate %}</p>
         {% endif %}
         {% endwith %}
-        <p class="text-secondary mb-0">{% translate "Its comments and files go with it, and this can't be undone. To stop a task without losing it, you can mark it Done instead." %}</p>
+        <p class="text-secondary mb-0">{% translate "This archived task is deleted for good: its comments and files go with it, and this can't be undone. To keep it, restore it or leave it archived." %}</p>
       </div>
       <div class="card-footer d-flex justify-content-end gap-2">
         <a href="{{ task.get_absolute_url }}" class="btn">{% translate "Cancel" %}</a>

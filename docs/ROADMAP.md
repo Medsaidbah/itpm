@@ -214,7 +214,7 @@ SQL). Nothing is deleted, renamed or rewritten.
 
 ## Release 1.6 decisions (archiving instead of deleting)
 
-Status: archive and restore **Done** on branch `v1.6`, not released yet. The product owner put it in release 1.6, so
+Status: archive and restore, and the delete rule, **Done** on branch `v1.6`, not released yet. The product owner put it in release 1.6, so
 1.6 brings two database changes (`projects/0013` for approval, `projects/0014` for archiving), each additive.
 
 The owner's decisions (2026-11-25):
@@ -249,6 +249,14 @@ As built (`projects/archive.py`, the one place for these rules):
   awaiting approval keeps waiting). A task waiting for an archived task stops waiting for it (no notification); no
   task starts waiting for an archived task.
 - No notification and no email for archiving or restoring.
+- Deleting (as built): only admins, and only an archived project or task (a task of an archived project counts), from
+  the archived item's banner, after the existing confirmation (a project's name is typed again; the task's page says
+  it is deleted for good). Managers and co-managers no longer delete tasks: they archive them. The project form has no
+  Delete button any more, and Administration > Projects shows Delete only for archived projects (and Edit only for
+  the others). In the admin panel, the delete page and "Delete selected" are refused when any chosen item isn't
+  archived, and the tasks table of a project deletes nothing. `delete_project` and `delete_task` in
+  `projects/archive.py` are the only code that deletes them, and a guard refuses deleting anything not archived,
+  whatever the path; `projects/tests/test_status.py` fails if other code deletes a project or a task.
 
 ## Later decisions
 

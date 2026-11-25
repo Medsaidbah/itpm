@@ -15,6 +15,7 @@ from accounts.models import User
 from projects.contributions import figures_for
 from projects.emails import reminder_for
 from projects.models import Project, Task
+from projects.archive import archive_task
 from projects.status import change_status
 
 from .base import TeamTestCase, days_from_today
@@ -91,8 +92,9 @@ class RuleTests(LateRuleTestCase):
 
     def test_with_the_option_off_late_is_as_before(self):
         Project.objects.filter(pk=self.project.pk).update(requires_approval=False)
-        Task.objects.filter(status=AWAITING).delete()
-        due = Task.objects.filter(due_date__lt=timezone.localdate()).exclude(status="done")
+        for task in Task.objects.filter(status=AWAITING):  # (archived: out of every list)
+            archive_task(task, by=self.omar)
+        due = Task.objects.not_archived().filter(due_date__lt=timezone.localdate()).exclude(status="done")
         self.assertEqual(self.late_titles(), set(due.values_list("title", flat=True)))
 
 

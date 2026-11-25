@@ -419,7 +419,7 @@ class TeamActivityTests(TeamTestCase):
     def test_team_changes_of_a_deleted_project_are_not_shown(self):
         other = Project.objects.create(name="Wi-Fi", manager=self.omar)
         other.add_to_team(self.karim)
-        other.delete()
+        self.delete_for_good(other)
         self.login(self.amina)
         text = visible_text(self.client.get("/activity/"))
         self.assertIn("deleted the project Wi-Fi", text)

@@ -40,7 +40,7 @@ from accounts.models import User
 from projects import activity
 from projects.activity import Event
 from projects.emails import email_language, reminder_for
-from projects.models import Comment, Task
+from projects.models import Comment, Project, Task
 from scripts.compile_translations import TranslationError, compile_po, read_po
 
 from .base import TeamTestCase, days_from_today
@@ -442,7 +442,8 @@ class EmailLanguageTests(TeamTestCase):
             with self.subTest(language=language):
                 choose(self.sara, language)
                 mail.outbox.clear()
-                Task.objects.filter(title="Configure the VPN").delete()
+                for old in Task.objects.filter(title="Configure the VPN"):
+                    self.delete_for_good(old)
                 # Omar is logged in with his own language (Arabic): his page doesn't change the email's
                 response = self.client.post(f"/projects/{self.project.pk}/tasks/new/", {
                     "title": "Configure the VPN", "status": "todo", "priority": "high",
@@ -514,14 +515,24 @@ class PagesInEveryLanguageTests(TeamTestCase):
         self.task.depends_on.add(Task.objects.get(title="Task 1"))
         Task.objects.filter(title="Task 2").update(is_milestone=True)
         Comment.objects.create(task=self.task, author=self.omar, body="Rack ready")
+        # Release 1.6: an archived project and task, for the archived pages and the delete pages (only archived
+        # items are deleted)
+        from projects.archive import archive_project, archive_task
+
+        self.old_task = Task.objects.create(project=self.project, title="Old cabling", assignee=self.sara)
+        archive_task(self.old_task, by=self.omar)
+        self.old_project = Project.objects.create(name="Old network", manager=self.omar)
+        archive_project(self.old_project, by=self.omar)
 
     def pages(self):
         p, t, sara = self.project.pk, self.task.pk, self.sara.pk
+        old_p, old_t = self.old_project.pk, self.old_task.pk
         return [
             "/", "/projects/", "/projects/?status=in_progress", "/projects/new/",
             f"/projects/{p}/", f"/projects/{p}/edit/", f"/projects/{p}/board/", f"/projects/{p}/timeline/",
-            f"/projects/{p}/report/", f"/projects/{p}/delete/", f"/projects/{p}/tasks/new/",
-            f"/tasks/{t}/", f"/tasks/{t}/edit/", f"/tasks/{t}/delete/", f"/tasks/{self.subtask.pk}/",
+            f"/projects/{p}/report/", f"/projects/{old_p}/delete/", f"/projects/{p}/tasks/new/",
+            f"/tasks/{t}/", f"/tasks/{t}/edit/", f"/tasks/{old_t}/delete/", f"/tasks/{self.subtask.pk}/",
+            f"/projects/{old_p}/", f"/tasks/{old_t}/", "/projects/?status=archived",
             "/my-tasks/", "/dashboard/", "/activity/", f"/activity/?project={p}",
             "/profile/", "/profile/password/", f"/people/{sara}/", "/reminders/preview/",
             "/administration/", "/administration/users/", "/administration/users/new/",
@@ -727,7 +738,8 @@ class EmailLanguageRuleTests(TeamTestCase):
 
     def assign_vpn_to_sara(self):
         mail.outbox.clear()
-        Task.objects.filter(title="Configure the VPN").delete()
+        for old in Task.objects.filter(title="Configure the VPN"):
+            self.delete_for_good(old)
         self.client.post(f"/projects/{self.project.pk}/tasks/new/", {
             "title": "Configure the VPN", "status": "todo", "priority": "high",
             "assignee": self.sara.pk, "due_date": days_from_today(4)})

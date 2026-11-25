@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from accounts.models import User
-from projects.models import Notification, ProjectMember, Task
+from projects.models import Notification, ProjectMember
 
 from .base import TeamTestCase
 
@@ -136,7 +136,7 @@ class NotificationTests(TeamTestCase):
         Notification.objects.create(recipient=self.sara, kind="assigned", task=self.task, actor=self.lina)
         self.lina.delete()  # the notification stays, without a name
         self.assertEqual(Notification.objects.get().actor, None)
-        Task.objects.filter(pk=self.task.pk).delete()
+        self.delete_for_good(self.task)
         self.assertEqual(Notification.objects.count(), 0)
 
     def test_only_the_latest_are_listed(self):

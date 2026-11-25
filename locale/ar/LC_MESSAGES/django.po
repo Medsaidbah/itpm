@@ -3603,3 +3603,15 @@ msgstr "أُرشفت في %(date)s بواسطة %(person)s"
 #: templates/projects/task_detail.html
 msgid "Archive this task (and its subtasks)? It becomes read-only and leaves the lists. It can be restored."
 msgstr "أرشفة هذه المهمة (ومهامها الفرعية)؟ تصبح للقراءة فقط وتختفي من القوائم. يمكن استعادتها."
+
+#: projects/archive.py
+msgid "Only admins can delete. Archive it instead: it can be restored."
+msgstr "الحذف للمسؤولين فقط. قم بالأرشفة بدلًا من ذلك: يمكن الاستعادة لاحقًا."
+
+#: projects/archive.py
+msgid "Only an archived item can be deleted. Archive it first."
+msgstr "لا يمكن حذف إلا عنصر مؤرشف. قم بأرشفته أولًا."
+
+#: templates/projects/task_confirm_delete.html
+msgid "This archived task is deleted for good: its comments and files go with it, and this can't be undone. To keep it, restore it or leave it archived."
+msgstr "تُحذف هذه المهمة المؤرشفة نهائيًا: تُحذف معها تعليقاتها وملفاتها، ولا يمكن التراجع عن ذلك. للاحتفاظ بها، استعدها أو اتركها مؤرشفة."

@@ -383,6 +383,20 @@ class ArchiveArchitectureTests(TeamTestCase):
                         found.append(f"{relative}:{node.lineno} {node.func.attr}(archived...)")
         self.assertEqual(found, [], "Archive and restore with projects.archive")
 
+    def test_only_archive_py_deletes_a_project_or_a_task(self):
+        # Release 1.6: deleting goes through delete_project() and delete_task(), which check the owner's rule (admins,
+        # archived items); the admin panel's delete, bulk delete and formsets reach them through delete_model()
+        found = []
+        for relative, path in source_files():
+            if relative == "projects/archive.py":
+                continue
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "delete":
+                    receiver = ast.unparse(node.func.value).lower()
+                    if "task" in receiver or "project" in receiver:
+                        found.append(f"{relative}:{node.lineno} {ast.unparse(node)}")
+        self.assertEqual(found, [], "Delete a project or a task with projects.archive.delete_project / delete_task")
+
     def test_the_guard_refuses_every_other_write(self):
         from projects.archive import ArchivedItemWrite, archive_project, archive_task
         from projects.models import Attachment, ProjectMember

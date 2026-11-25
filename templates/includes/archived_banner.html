@@ -2,6 +2,7 @@
   Release 1.6: the banner of an archived project or task (projects/archive.py): when, by whom, read-only, and
   "Restore" for the people who may. Use: {% include "includes/archived_banner.html" with item=<project or task> restore_url=<address or nothing> %}
   For a task of an archived project (not archived itself), use project_archived=True: it says so and links to the project.
+  delete_url: the confirmation page of "Delete", for admins (only an archived item is deleted).
 {% endcomment %}
 <div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2" role="status" id="archived-banner">
   <i class="ti ti-archive"></i>
@@ -14,6 +15,9 @@
     {% if problem %}<div class="small text-secondary">{{ problem }}</div>{% endif %}
     {% endif %}
   </div>
+  {% if delete_url %}
+  <a href="{{ delete_url }}" class="btn btn-sm btn-outline-danger"><i class="ti ti-trash me-1"></i>{% translate "Delete" %}</a>
+  {% endif %}
   {% if restore_url %}
   <form method="post" action="{{ restore_url }}">
     {% csrf_token %}

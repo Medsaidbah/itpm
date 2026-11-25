@@ -24,8 +24,13 @@ from .archive import (
     archive_task,
     can_archive_project,
     can_archive_task,
+    can_delete_project,
+    can_delete_task,
     can_restore_project,
     can_restore_task,
+    delete_problem,
+    delete_project,
+    delete_task,
     restore_problem,
     restore_project,
     restore_task,
@@ -229,6 +234,7 @@ def project_detail(request, pk):
         "archived_tasks": archived_tasks,
         "can_archive": can_archive_project(project, request.user),
         "restore_url": reverse("project_restore", args=[project.pk]) if can_restore_project(project, request.user) else "",
+        "delete_url": reverse("project_delete", args=[project.pk]) if can_delete_project(project, request.user) else "",
         "team": team,
         "can_manage_team": can_manage_team,
         "can_give_manager_role": project.can_give_manager_role(request.user),
@@ -291,11 +297,12 @@ def project_edit(request, pk):
 
 @login_required
 def project_delete(request, pk):
-    """Only admins delete projects (like only admins create them). A page asks to type the project's
-    name first; the project is deleted when that page is sent with the right name."""
+    """Only admins delete projects, and only archived ones (release 1.6, projects/archive.py). A page asks to type
+    the project's name first; the project is deleted when that page is sent with the right name."""
     project = get_object_or_404(visible_projects(request), pk=pk)
-    if not request.user.is_admin:
-        raise PermissionDenied(_("Only admins can delete projects."))
+    problem = delete_problem(project, request.user)
+    if problem:
+        raise PermissionDenied(problem)
 
     # The page to go back to (like Administration > Projects), given by the link as ?next=...
     # Only addresses on this site are accepted, so a link can't send people elsewhere.
@@ -310,7 +317,7 @@ def project_delete(request, pk):
             name = project.name
             # Its tasks, comments, files and team go with it. The history keeps a trace:
             # admins still see "deleted the project" on the Activity page.
-            project.delete()
+            delete_project(project, by=request.user)
             messages.success(request, _('Project "%(name)s" deleted.') % {"name": name})
             return redirect(next_page or "project_list")
     else:
@@ -491,6 +498,7 @@ def task_detail(request, pk):
         # Release 1.6: archiving (projects/archive.py)
         "can_archive": can_archive_task(task, request.user),
         "restore_url": reverse("task_restore", args=[task.pk]) if can_restore_task(task, request.user) else "",
+        "delete_url": reverse("task_delete", args=[task.pk]) if can_delete_task(task, request.user) else "",
         "restore_problem": restore_problem(task) if task.archived_at else None,
         "can_edit": task.can_edit(request.user),
         "can_update_status": task.can_update_status(request.user),
@@ -681,15 +689,17 @@ def task_restore(request, pk):
 
 @login_required
 def task_delete(request, pk):
-    """Shows a confirmation page first; the task is only deleted when that page is sent."""
+    """Shows a confirmation page first; the task is only deleted when that page is sent. Release 1.6: admins only,
+    and only an archived task (projects/archive.py); the others archive it instead."""
     task = get_object_or_404(visible_tasks(request).select_related("project"), pk=pk)
-    if not task.can_edit(request.user):
-        raise PermissionDenied(_("Only the project's manager and admins can delete tasks."))
+    problem = delete_problem(task, request.user)
+    if problem:
+        raise PermissionDenied(problem)
 
     if request.method == "POST":
         project = task.project
         title = task.title
-        task.delete()  # its subtasks, comments and files are deleted with it
+        delete_task(task, by=request.user)  # its subtasks, comments and files are deleted with it
         messages.success(request, _('Task "%(title)s" deleted.') % {"title": title})
         return redirect(project)
 

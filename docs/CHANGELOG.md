@@ -23,6 +23,10 @@
   "Archived" filter, the "Archived tasks" section of the project's page, links, the Activity), with a banner and a
   "Restore" button for those who may. Archiving a task also archives its subtasks; restoring brings them back. Its
   status stays as it was. Done work in archived items still counts in each person's figures.
+- **Deleting: admins only, and only archived items.** Archiving is now the normal way to remove a project or a task.
+  An admin can delete an archived project or task from its page (after the usual confirmation), from Administration >
+  Projects, or in the admin panel (also "Delete selected"); a project or task that isn't archived can't be deleted.
+  The project's manager and co-managers no longer delete tasks: they archive them.
 
 ### What MTNIMA needs to know
 

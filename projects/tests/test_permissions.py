@@ -140,7 +140,11 @@ class EveryAddressMixin:
             ("task_edit", "get", f"/tasks/{t}/edit/", None, (OK, OK, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
             ("task_status", "post", f"/tasks/{t}/status/", {"status": "in_progress"},
              (MOVED, MOVED, MOVED, FORBIDDEN, HIDDEN, FORBIDDEN)),
-            ("task_delete", "get", f"/tasks/{t}/delete/", None, (OK, OK, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
+            # Release 1.6: only admins delete, and only archived items (projects/archive.py)
+            ("task_delete", "get", f"/tasks/{t}/delete/", None,
+             (FORBIDDEN, FORBIDDEN, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
+            ("task_delete", "get", f"/tasks/{self.old_task.pk}/delete/", None,
+             (OK, FORBIDDEN, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
             # Release 1.6: a task is archived and restored by the project's editors; a project by admins and its
             # main manager (projects/archive.py)
             ("task_archive", "post", f"/tasks/{t}/archive/", None, (MOVED, MOVED, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
@@ -179,7 +183,10 @@ class EveryAddressMixin:
             ("person_detail", "get", f"/people/{self.sara.pk}/", None, (OK, OK, OK, OK, HIDDEN, OK)),
             ("person_picture", "get", f"/people/{self.sara.pk}/picture/", None, (OK, OK, OK, OK, HIDDEN, OK)),
             # Deleting a project: admins only. Like the other project pages, outsiders get "Page not found".
-            ("project_delete", "get", f"/projects/{p}/delete/", None, (OK, FORBIDDEN, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
+            ("project_delete", "get", f"/projects/{p}/delete/", None,
+             (FORBIDDEN, FORBIDDEN, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
+            ("project_delete", "get", f"/projects/{self.old_project.pk}/delete/", None,
+             (OK, FORBIDDEN, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
             # The Administration section (Stage 17b): admins only, everyone else gets "No access"
             ("admin_home", "get", "/administration/", None, ADMINS_ONLY_PAGE),
             ("admin_users", "get", "/administration/users/", None, ADMINS_ONLY_PAGE),
@@ -320,7 +327,7 @@ class OnlyYourProjectsTests(TeamTestCase):
         self.assertIn("Order access points", visible_text(self.client.get("/activity/")))
 
     def test_only_admins_see_what_happened_in_deleted_projects(self):
-        self.wifi.delete()
+        self.delete_for_good(self.wifi)
         self.login(self.karim)  # he managed it, but it doesn't exist anymore
         self.assertNotIn("Wi-Fi", visible_text(self.client.get("/activity/")))
         self.login(self.amina)
@@ -469,12 +476,17 @@ class TaskRightsTests(TeamTestCase):
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, "Install the firewall")  # nothing changed
 
-    def test_the_project_manager_can_edit_and_delete_tasks(self):
+    def test_the_project_manager_can_edit_and_archive_tasks_and_admins_delete_them(self):
         self.login(self.omar)
         self.client.post(f"/tasks/{self.task.pk}/edit/", self.task_form_data(title="Install it"))
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, "Install it")
 
+        # Release 1.6: the manager archives a task; only an admin deletes it, once archived
+        self.assertEqual(self.client.post(f"/tasks/{self.task.pk}/delete/").status_code, 403)
+        self.client.post(f"/tasks/{self.task.pk}/archive/")
+        self.assertEqual(self.client.post(f"/tasks/{self.task.pk}/delete/").status_code, 403)
+        self.login(self.amina)
         response = self.client.post(f"/tasks/{self.task.pk}/delete/")
         self.assertRedirects(response, f"/projects/{self.project.pk}/")
         self.assertFalse(Task.objects.filter(pk=self.task.pk).exists())

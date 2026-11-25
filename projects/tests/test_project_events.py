@@ -11,7 +11,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 
 from accounts.models import User
-from projects.models import Notification, Project, ProjectMember
+from projects.models import Notification, ProjectMember
 
 from .base import TeamTestCase
 from .test_languages import choose
@@ -225,7 +225,7 @@ class BellForProjectEventsTests(ProjectEventTestCase):
 
     def test_deleting_the_project_deletes_its_notifications(self):
         Notification.objects.create(recipient=self.sara, kind="added_to_team", project=self.project, actor=self.omar)
-        Project.objects.filter(pk=self.project.pk).delete()
+        self.delete_for_good(self.project)
         self.assertEqual(Notification.objects.filter(kind="added_to_team").count(), 0)
 
     def test_a_notification_is_about_a_task_or_a_project_never_both_or_neither(self):

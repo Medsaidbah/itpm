@@ -75,9 +75,12 @@ class ActivityTests(TeamTestCase):
 
     def test_deleted_tasks_have_no_link(self):
         self.login(self.omar)
-        self.client.post(f"/tasks/{self.task.pk}/delete/")
+        self.client.post(f"/tasks/{self.task.pk}/archive/")  # release 1.6: archived by the manager...
+        self.login(self.amina)
+        self.client.post(f"/tasks/{self.task.pk}/delete/")  # ...then deleted by an admin
+        self.login(self.omar)
         response = self.client.get("/activity/")
-        self.assertIn("Omar Ali deleted the task Install the firewall", visible_text(response))
+        self.assertIn("Amina deleted the task Install the firewall", visible_text(response))
         self.assertNotContains(response, f'href="/tasks/{self.task.pk}/"')
 
     def test_comments_cannot_inject_html(self):

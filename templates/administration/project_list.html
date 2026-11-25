@@ -68,10 +68,14 @@
             {% team_avatars project.other_members 6 %}
           </td>
           <td class="text-end text-nowrap">
-            <a href="{% url 'project_edit' project.pk %}" class="btn btn-sm btn-ghost-secondary btn-icon"
-               title="{% translate 'Edit' %}" aria-label="{% translate 'Edit' %}"><i class="ti ti-pencil"></i></a>
+            {% if project.is_archived %}
+            {# Release 1.6: only an archived project is deleted (and an archived one isn't edited) #}
             <a href="{% url 'project_delete' project.pk %}?next={{ request.path|urlencode }}" class="btn btn-sm btn-ghost-danger btn-icon"
                title="{% translate 'Delete' %}" aria-label="{% translate 'Delete' %}"><i class="ti ti-trash"></i></a>
+            {% else %}
+            <a href="{% url 'project_edit' project.pk %}" class="btn btn-sm btn-ghost-secondary btn-icon"
+               title="{% translate 'Edit' %}" aria-label="{% translate 'Edit' %}"><i class="ti ti-pencil"></i></a>
+            {% endif %}
           </td>
         </tr>
         {% endfor %}

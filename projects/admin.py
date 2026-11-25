@@ -8,7 +8,7 @@ from simple_history.admin import SimpleHistoryAdmin
 
 from accounts.models import User, people_who_can_work
 
-from .archive import keep_archive_state
+from .archive import delete_project, delete_task, keep_archive_state
 from .blocking import BlockingReasonForm
 from .status import change_status, take_new_status
 from .models import Attachment, Comment, Project, ProjectMember, Task
@@ -23,6 +23,21 @@ class ArchivedReadOnlyMixin:
         if obj is not None and obj.pk is not None and self.archived_now(obj):
             return False
         return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        # Release 1.6: admins only (the only people of the admin panel), and only an archived item. Also asked for
+        # each item of the bulk delete ("Delete selected"), and for the tasks deleted with a project.
+        if obj is not None and obj.pk is not None and not self.archived_now(obj):
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def delete_model(self, request, obj):
+        (delete_project if isinstance(obj, Project) else delete_task)(obj, by=request.user)
+
+    def delete_queryset(self, request, queryset):
+        # The bulk delete: every item is checked again (has_delete_permission already refused the others)
+        for obj in queryset:
+            self.delete_model(request, obj)
 
     def history_form_view(self, request, object_id, version_id, extra_context=None):
         # simple_history lets anyone who may view the page send its Revert form: refused for an archived item
@@ -62,6 +77,8 @@ class TaskInline(NoExecutivesMixin, admin.TabularInline):
     extra = 0
     fields = ["title", "status", "blocked_reason", "blocked_expected_end", "assignee", "start_date", "due_date"]
     show_change_link = True
+
+    can_delete = False  # release 1.6: a task is archived on its page, then deleted there by an admin
 
     def get_queryset(self, request):
         # Release 1.6: not the archived tasks (read-only, on their own page)

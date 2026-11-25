@@ -54,6 +54,16 @@ class TeamTestCase(TestCase):
         """Log this person in, without going through the login page."""
         self.client.force_login(user)
 
+    def delete_for_good(self, item):
+        """Release 1.6: only an archived project or task is deleted, by an admin. Archives it first (by Amina), then
+        deletes it the way the app does (projects/archive.py)."""
+        from projects.archive import archive_project, archive_task, delete_project, delete_task
+
+        item = type(item).objects.get(pk=item.pk)
+        if not item.is_archived:
+            (archive_project if isinstance(item, Project) else archive_task)(item, by=self.amina)
+        (delete_project if isinstance(item, Project) else delete_task)(item, by=self.amina)
+
     def task_form_data(self, task=None, **changes):
         """What the task form sends for a task (by default the main one), with some changes."""
         task = task or self.task

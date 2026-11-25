@@ -58,7 +58,7 @@ class SubtaskRuleTests(TeamTestCase):
                       error.exception.message_dict["parent"])
 
     def test_deleting_a_main_task_deletes_its_subtasks(self):
-        self.task.delete()
+        self.delete_for_good(self.task)
         self.assertFalse(Task.objects.filter(pk=self.subtask.pk).exists())
 
 
