@@ -140,6 +140,9 @@ class Project(models.Model):
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.UNSPECIFIED, db_default=Kind.UNSPECIFIED)
     partner = models.CharField(max_length=200, blank=True, default="", db_default="")  # only external projects (see clean)
     budget = models.PositiveBigIntegerField(null=True, blank=True)
+    # Release 1.6: a task of this project needs a manager's approval before it is done (projects/status.py). Off by
+    # default; db_default, like above, so an older version can still create projects after the migration.
+    requires_approval = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -201,6 +204,15 @@ class Project(models.Model):
 
     def can_change_budget(self, user):
         """Who changes the budget: admins and the project's manager (co-managers only see it)."""
+        return user.is_admin or user.pk == self.manager_id
+
+    def can_approve(self, user):
+        """Release 1.6: who approves a task awaiting approval, or sends it back: admins, the manager and the
+        co-managers (the people who can edit the project). The only place the rule is written."""
+        return self.can_edit(user)
+
+    def can_change_approval(self, user):
+        """Who switches "Approval before done" on or off: admins and the project's manager (like the budget)."""
         return user.is_admin or user.pk == self.manager_id
 
     def can_edit(self, user):
@@ -371,9 +383,13 @@ class Task(models.Model):
         TODO = "todo", gettext_lazy("To do")
         IN_PROGRESS = "in_progress", gettext_lazy("In progress")
         BLOCKED = "blocked", gettext_lazy("Blocked")
+        # Release 1.6: finished by its person, waiting for a manager's approval (projects that ask for it). Still
+        # an open task everywhere (not done, counted in no progress, late when its due date is past).
+        AWAITING = "awaiting_approval", gettext_lazy("Awaiting approval")
         DONE = "done", gettext_lazy("Done")
 
-    STATUS_COLORS = {"todo": "secondary", "in_progress": "blue", "blocked": "red", "done": "green"}
+    STATUS_COLORS = {"todo": "secondary", "in_progress": "blue", "blocked": "red", "awaiting_approval": "purple",
+                     "done": "green"}
 
     class Weight(models.IntegerChoices):  # release 1.4
         SMALL = 1, gettext_lazy("Small (1)")
@@ -572,6 +588,9 @@ class Comment(models.Model):
     # It is stored as is, the same in every language; the pages show "Reason for blocking" in the reader's
     # language instead of it.
     BLOCKING_MARKER = "[blocked] "
+    # Release 1.6: the comment written when a manager sends a task back (projects/status.py), shown as
+    # "Reason for sending back" in the reader's language
+    SENT_BACK_MARKER = "[sent back] "
 
     class Meta:
         ordering = ["created_at"]
@@ -584,6 +603,13 @@ class Comment(models.Model):
         """The reason, when this comment says why the task was blocked; None for an ordinary comment."""
         if self.body.startswith(self.BLOCKING_MARKER):
             return self.body[len(self.BLOCKING_MARKER):]
+        return None
+
+    @property
+    def sent_back_reason(self):
+        """The reason, when this comment says why the task was sent back (release 1.6); None otherwise."""
+        if self.body.startswith(self.SENT_BACK_MARKER):
+            return self.body[len(self.SENT_BACK_MARKER):]
         return None
 
     def can_delete(self, user):
@@ -662,6 +688,10 @@ class Notification(models.Model):
         CO_MANAGER_ENDED = "co_manager_ended", gettext_lazy("Your manager role in a project was taken away")
         # About a task again (Step 24): the last task it was waiting for is done
         UNBLOCKED = "unblocked", gettext_lazy("A task you were waiting for is done")
+        # Release 1.6, about a task: approval was asked (to the managers), it was approved or sent back (to its person)
+        APPROVAL_ASKED = "approval_asked", gettext_lazy("A task awaits your approval")
+        APPROVED = "approved", gettext_lazy("Your task was approved")
+        SENT_BACK = "sent_back", gettext_lazy("Your task was sent back")
 
     # What the notification is about: a task (ASSIGNED) or a project (the other kinds)
     PROJECT_KINDS = ("added_to_team", "manager", "co_manager", "manager_ended", "co_manager_ended")

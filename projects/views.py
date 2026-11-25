@@ -17,6 +17,7 @@ from django.utils.translation import ngettext, pgettext
 from django.views.decorators.http import require_POST
 
 from .activity import get_events
+from .approval import SENT_BACK_FIELD, awaiting_since
 from .blocking import EXPECTED_END_FIELD, REASON_FIELD
 from .emails import email_new_assignee
 from .forms import (
@@ -403,6 +404,34 @@ def team_manager(request, pk, user_pk):
 # ---------- Tasks ----------
 
 
+def status_buttons(task, user):
+    """The status buttons of a task's page, as (status sent, label, kind). kind: "current" (the task's status, not a
+    button), "blocked" (opens the blocking dialog), "send_back" (opens the "Send back" dialog) or "submit".
+    With approval off (release 1.6) and no task awaiting: one button per status but "Awaiting approval", as before.
+    In a project that asks for approval, "Done" becomes "Ask for approval" for the people who don't approve; a task
+    awaiting approval only has "Approve" and "Send back", for the people who approve (projects/approval.py)."""
+    project = task.project
+    if task.status == Task.Status.AWAITING:
+        buttons = [(task.status, task.get_status_display(), "current")]
+        if project.can_approve(user):
+            buttons += [(Task.Status.DONE, _("Approve"), "submit"), (Task.Status.IN_PROGRESS, _("Send back"), "send_back")]
+        return buttons
+    ask_instead = project.requires_approval and not project.can_approve(user)
+    buttons = []
+    for value, label in Task.Status.choices:
+        if value == Task.Status.AWAITING:
+            continue
+        if value == task.status:
+            buttons.append((value, label, "current"))
+        elif value == Task.Status.BLOCKED:
+            buttons.append((value, label, "blocked"))
+        elif value == Task.Status.DONE and ask_instead:
+            buttons.append((Task.Status.AWAITING, _("Ask for approval"), "submit"))
+        else:
+            buttons.append((value, label, "submit"))
+    return buttons
+
+
 @login_required
 def task_detail(request, pk):
     """One task: its details, status buttons, subtasks, dependencies, comments and files."""
@@ -425,7 +454,10 @@ def task_detail(request, pk):
         .order_by("due_date", "id"),
         "depends_on": task.depends_on.select_related("assignee"),
         "needed_by": task.blocking.select_related("assignee"),
-        "status_choices": Task.Status.choices,
+        # Release 1.6: the buttons follow the project's approval option, and when approval was asked
+        "status_buttons": status_buttons(task, request.user),
+        "awaiting_since": awaiting_since(task) if task.status == Task.Status.AWAITING else None,
+        "can_approve": task.project.can_approve(request.user),
         "can_edit": task.can_edit(request.user),
         "can_update_status": task.can_update_status(request.user),
         "can_contribute": task.can_contribute(request.user),
@@ -538,10 +570,11 @@ def task_status(request, pk):
             tell_if_joined_team(request, task)
 
         try:
-            # projects/status.py: the reason rule, the save, the reason as a comment, the "unblocked" notification
+            # projects/status.py: the reason rule, the approval rules (release 1.6), the save, the reason as a
+            # comment, the "unblocked" and approval notifications
             change_status(task, new_status, by=request.user, reason=request.POST.get(REASON_FIELD), request=request,
                           expected_end=read_expected_end(request.POST.get(EXPECTED_END_FIELD)),
-                          notify=True, after_save=tell_people)
+                          sent_back_reason=request.POST.get(SENT_BACK_FIELD), notify=True, after_save=tell_people)
         except StatusRefused as refused:
             messages.error(request, refused.message)  # nothing is changed
 
@@ -686,16 +719,21 @@ def project_board(request, pk):
         "depends_on", Prefetch("subtasks", queryset=Task.objects.select_related("assignee"))
     )
     cards_by_status = {status: [] for status in Task.Status.values}
+    approver = project.can_approve(request.user)
     for task in tasks:
-        # Only the people who may change a task's status can drag its card
-        task.movable = task.can_update_status(request.user)
+        # Only the people who may change a task's status can drag its card; a card awaiting approval, only the
+        # people who approve (release 1.6)
+        task.movable = task.can_update_status(request.user) and (task.status != Task.Status.AWAITING or approver)
         # Release 1.6: the people of a main task's subtasks, after its own person's picture
         task.subtask_people = active_people(task.subtasks.all(), leave_out=task.assignee)
         cards_by_status[task.status].append(task)
 
+    # Release 1.6: the "Awaiting approval" column only in a project that asks for approval, or while a task awaits
+    shown = [status for status in Task.Status.values
+             if status != Task.Status.AWAITING or project.requires_approval or cards_by_status[status]]
     context = {
         "project": project,
-        "columns": [(status, label, cards_by_status[status]) for status, label in Task.Status.choices],
+        "columns": [(status, label, cards_by_status[status]) for status, label in Task.Status.choices if status in shown],
     }
     return render(request, "projects/project_board.html", context)
 
@@ -714,8 +752,9 @@ def task_move(request, pk):
 
     if new_status != task.status:
         try:
-            # projects/status.py: the reason rule, the save (recorded in the history), the reason as a comment, and
-            # the "unblocked" notification without a warning on the next page (the board stays on its page)
+            # projects/status.py: the reason rule, the approval rules (release 1.6: sending back isn't done here),
+            # the save (recorded in the history), the reason as a comment, and the "unblocked" and approval
+            # notifications without a warning on the next page (the board stays on its page)
             change_status(task, new_status, by=request.user, reason=request.POST.get(REASON_FIELD), request=request,
                           expected_end=read_expected_end(request.POST.get(EXPECTED_END_FIELD)), notify=True, warn=False)
         except StatusRefused as refused:
@@ -861,6 +900,9 @@ def my_tasks(request):
     )
     sections = {"overdue": [], "this_week": [], "later": [], "no_date": []}
     for task in open_tasks:
+        # Release 1.6: in a project that asks for approval, the one-click "Done" asks for approval instead (for the
+        # people who don't approve); a task awaiting approval has no button
+        task.ask_approval = task.project.requires_approval and not task.project.can_approve(request.user)
         if task.due_date is None:
             sections["no_date"].append(task)
         elif task.due_date < today:

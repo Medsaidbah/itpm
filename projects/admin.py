@@ -39,6 +39,13 @@ class TaskInline(NoExecutivesMixin, admin.TabularInline):
     fields = ["title", "status", "blocked_reason", "blocked_expected_end", "assignee", "start_date", "due_date"]
     show_change_link = True
 
+    def get_formset(self, request, obj=None, **kwargs):
+        # Release 1.6: the approval rules (projects/approval.py) need the person saving, to show their reason next
+        # to the status instead of an error page. The form class is made for this request, so this is safe.
+        formset = super().get_formset(request, obj, **kwargs)
+        formset.form.status_user = request.user
+        return formset
+
 
 class TeamMemberAdminForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
@@ -169,6 +176,13 @@ class TaskAdmin(NoExecutivesMixin, SimpleHistoryAdmin):
     @admin.display(boolean=True, description=gettext_lazy("Overdue"))
     def overdue(self, obj):
         return obj.is_overdue
+
+    def get_form(self, request, obj=None, **kwargs):
+        # Release 1.6: the approval rules need the person saving (also for "Revert", which uses this form). The form
+        # class is made for this request, so this is safe.
+        form = super().get_form(request, obj, **kwargs)
+        form.status_user = request.user
+        return form
 
     def get_readonly_fields(self, request, obj=None):
         # A task stays in the project it was created in. Moving it would leave its subtasks,

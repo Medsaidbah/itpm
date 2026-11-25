@@ -194,8 +194,10 @@ def project_report(request, pk):
     context = {
         "project": project,
         "tasks": tasks,
+        # Release 1.6: "Awaiting approval" only in a project that asks for approval, or while a task awaits
         "status_counts": [
             (label, counts[status], Task.STATUS_COLORS[status]) for status, label in Task.Status.choices
+            if status != Task.Status.AWAITING or project.requires_approval or counts[status]
         ],
         "milestones": [t for t in tasks if t.is_milestone],
         "overdue": overdue,

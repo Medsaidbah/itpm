@@ -119,6 +119,20 @@ class MigrationFingerprintTests(RehearsalTestCase):
         self.assertIn("projects-defaults 1-rows-differ", self.run_check("defaults").splitlines())
 
 
+class ApprovalCheckTests(RehearsalTestCase):
+    """Release 1.6: after migrating, no project asks for approval and no task awaits it."""
+
+    def test_off_everywhere_and_nothing_waiting(self):
+        lines = self.run_check("defaults").splitlines()
+        self.assertIn("approval-off ok", lines)
+        self.assertIn("no-awaiting ok", lines)
+        Project.objects.filter(pk=self.project.pk).update(requires_approval=True)
+        Task.objects.filter(pk=self.task.pk).update(status="awaiting_approval")
+        lines = self.run_check("defaults").splitlines()
+        self.assertIn("approval-off 1-rows-differ", lines)
+        self.assertIn("no-awaiting 1-rows", lines)
+
+
 class ProgressCheckTests(RehearsalTestCase):
     """Release 1.4: every project's progress and expected progress, the same before and after migrating."""
 

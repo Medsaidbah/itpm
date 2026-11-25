@@ -43,13 +43,20 @@
           <td class="d-none d-sm-table-cell"><span class="badge bg-{{ task.priority_color }}-lt">{{ task.get_priority_display }}</span></td>
           <td class="text-nowrap {% if task.is_overdue %}text-danger{% else %}text-secondary{% endif %}">{{ task.due_date|date:_("d M Y")|default:"" }}</td>
           <td class="w-1">
-            {# One click marks the task done; "next" brings you back to this page #}
+            {% if task.status != "awaiting_approval" %}
+            {# One click marks the task done (or asks for approval, release 1.6); "next" brings you back to this page #}
             <form method="post" action="{% url 'task_status' task.pk %}">
               {% csrf_token %}
               <input type="hidden" name="next" value="{% url 'my_tasks' %}">
+              {% if task.ask_approval %}
+              <button type="submit" name="status" value="awaiting_approval" class="btn btn-sm btn-ghost-purple btn-icon"
+                      title="{% translate 'Ask for approval' %}" aria-label="{% blocktranslate with title=task.title %}Ask for approval of {{ title }}{% endblocktranslate %}"><i class="ti ti-send"></i></button>
+              {% else %}
               <button type="submit" name="status" value="done" class="btn btn-sm btn-ghost-success btn-icon"
                       title="{% translate 'Mark as done' %}" aria-label="{% blocktranslate with title=task.title %}Mark {{ title }} as done{% endblocktranslate %}"><i class="ti ti-check"></i></button>
+              {% endif %}
             </form>
+            {% endif %}
           </td>
         </tr>
         {% endfor %}

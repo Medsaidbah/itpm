@@ -41,6 +41,8 @@ PROJECT_FIELDS = {
     # Release 1.3: seen by everyone who sees the project
     "kind": gettext_lazy("Type"),
     "partner": gettext_lazy("External partner"),
+    # Release 1.6
+    "requires_approval": gettext_lazy("Approval before done"),
 }
 # Release 1.3: the budget, only in the feed of the people who may see it (Project.can_see_budget).
 # For everyone else, a save that only changed the budget is no event at all.
@@ -118,7 +120,7 @@ def readable(version, name, people, tasks):
         if value is None:
             return _("None (main task)")
         return tasks[value].title if value in tasks else _("A deleted task")
-    if name == "is_milestone":
+    if name in ("is_milestone", "requires_approval"):
         return _("Yes") if value else _("No")
     if name == "weight":
         return version.get_weight_display()

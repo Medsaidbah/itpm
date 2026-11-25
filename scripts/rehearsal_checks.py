@@ -82,7 +82,9 @@ def fingerprint_of(specs):
 def defaults():
     """Right after the migrations: what the new columns and tables must hold for the old data. One line per check
     that applies to this branch: "projects-defaults ok" (release 1.3: every project and history row "not specified",
-    without partner or budget) and "taskblocks-empty ok" (release 1.5: no block record was made from old data)."""
+    without partner or budget), "taskblocks-empty ok" (release 1.5: no block record was made from old data),
+    "approval-off ok" (release 1.6: no project and no history row asks for approval) and "no-awaiting ok" (no task
+    or history row is "awaiting approval": the migration changed no status)."""
     with connection.cursor() as cursor:
         tables = set(connection.introspection.table_names())
         project_columns = {c.name for c in connection.introspection.get_table_description(cursor, "projects_project")}
@@ -97,6 +99,17 @@ def defaults():
             cursor.execute("SELECT COUNT(*) FROM projects_taskblock")
             rows = cursor.fetchone()[0]
             print("taskblocks-empty", "ok" if rows == 0 else f"{rows}-rows")
+        if "requires_approval" in project_columns:
+            wrong = 0
+            for table in ("projects_project", "projects_historicalproject"):
+                cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE requires_approval")
+                wrong += cursor.fetchone()[0]
+            print("approval-off", "ok" if wrong == 0 else f"{wrong}-rows-differ")
+            waiting = 0
+            for table in ("projects_task", "projects_historicaltask"):
+                cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE status = 'awaiting_approval'")
+                waiting += cursor.fetchone()[0]
+            print("no-awaiting", "ok" if waiting == 0 else f"{waiting}-rows")
 
 
 def describe(response):

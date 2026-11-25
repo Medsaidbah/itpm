@@ -1,0 +1,52 @@
+{% load i18n %}{% comment %}
+  Release 1.6: the dialog that asks why a task awaiting approval is sent back (projects/approval.py), on the task's
+  page, for the people who approve. Use: {% include "includes/send_back_dialog.html" with action=<the task_status address> %}
+  Like the blocking dialog: a Bootstrap modal (Esc or Cancel closes it, mirrored in Arabic, fits a phone's screen).
+  A reason made only of spaces is refused here, and again by the server.
+{% endcomment %}
+<div class="modal fade" id="send-back-dialog" tabindex="-1" aria-labelledby="send-back-dialog-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="{{ action }}" id="send-back-form" novalidate
+          data-missing="{% translate "Say why the task is sent back. The reason is added to the task's comments." %}">
+      {% csrf_token %}
+      <input type="hidden" name="status" value="in_progress">
+      <div class="modal-header">
+        <h2 class="modal-title h3" id="send-back-dialog-title">{% translate "Why is this task sent back?" %}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Cancel' %}"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label required" for="send-back-reason">{% translate "Reason for sending back" %}</label>
+        <textarea class="form-control" id="send-back-reason" name="sent_back_reason" rows="3" dir="auto" required
+                  aria-describedby="send-back-reason-hint send-back-reason-error"></textarea>
+        <div class="invalid-feedback" id="send-back-reason-error" role="alert"></div>
+        <div class="form-hint" id="send-back-reason-hint">{% translate "The task goes back to In progress. The reason is added to the task's comments, with your name." %}</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-bs-dismiss="modal">{% translate "Cancel" %}</button>
+        <button type="submit" class="btn btn-primary">{% translate "Send back" %}</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  // Empty the box each time the dialog opens, put the cursor in it, and refuse a reason made only of spaces
+  (function () {
+    var dialog = document.getElementById("send-back-dialog");
+    var form = document.getElementById("send-back-form");
+    var reason = document.getElementById("send-back-reason");
+    var error = document.getElementById("send-back-reason-error");
+    function showError(text) {
+      error.textContent = text;
+      reason.classList.toggle("is-invalid", Boolean(text));
+    }
+    dialog.addEventListener("show.bs.modal", function () { reason.value = ""; showError(""); });
+    dialog.addEventListener("shown.bs.modal", function () { reason.focus(); });
+    form.addEventListener("submit", function (event) {
+      if (!reason.value.trim()) {
+        event.preventDefault();
+        showError(form.dataset.missing);
+        reason.focus();
+      }
+    });
+  })();
+</script>

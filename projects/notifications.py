@@ -1,13 +1,15 @@
 """Stage 19: notifications inside the app (the bell in the top bar)."""
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from .emails import email_project_event, email_unblocked
+from .emails import email_approval, email_project_event, email_unblocked
 from .models import Notification
 
 SHOWN = 50  # the list shows the latest ones
@@ -59,6 +61,27 @@ def tell_unblocked(request, finished, warn=True):
             recipient=person, kind=Notification.Kind.UNBLOCKED, task=task, actor=request.user
         )
         if not email_unblocked(task, finished, request.user) and warn:
+            messages.warning(
+                request, _("The change is saved, but the email to %(person)s couldn't be sent.") % {"person": person}
+            )
+
+
+def tell_approval(request, task, kind, reason="", warn=True):
+    """Release 1.6: approval was asked (APPROVAL_ASKED: told to the project's manager and co-managers), or the task
+    was approved or sent back (APPROVED, SENT_BACK: told to the task's person, with the reason it was sent back).
+    In the bell and by email. Nothing for the person who did it, or deactivated accounts.
+    warn=False: no warning on the next page if an email fails (for the board's drag and drop)."""
+    if kind == Notification.Kind.APPROVAL_ASKED:
+        project = task.project
+        people = get_user_model().objects.filter(
+            Q(pk=project.manager_id) | Q(pk__in=project.co_manager_ids())).order_by("pk")
+    else:
+        people = [task.assignee] if task.assignee_id else []
+    for person in people:
+        if not person.is_active or person.pk == request.user.pk:
+            continue
+        Notification.objects.create(recipient=person, kind=kind, task=task, actor=request.user)
+        if not email_approval(kind, task, person, request.user, reason) and warn:
             messages.warning(
                 request, _("The change is saved, but the email to %(person)s couldn't be sent.") % {"person": person}
             )

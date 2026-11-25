@@ -14,6 +14,7 @@ from django import forms
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from .approval import approval_problem
 from .models import Comment, Task
 
 REASON_FIELD = "blocked_reason"  # the name of the reason in every form and request
@@ -63,10 +64,25 @@ class BlockingReasonForm(forms.ModelForm):
     )
     blocking_reason = None  # filled in by clean() when the task becomes Blocked
     blocking_expected_end = None
+    # Release 1.6: the person saving, for the approval rules (projects/approval.py). The app's task form sets it,
+    # and so does the admin panel (get_form, get_formset); without it, the rules are checked when saving only.
+    status_user = None
 
     def clean(self):
         cleaned_data = super().clean()
         self.blocking_reason = self.blocking_expected_end = None
+        new_status = cleaned_data.get("status")
+        # The project: the task's, or the one chosen in the form (a new task in the admin panel)
+        project = self.instance.project if self.instance.project_id else cleaned_data.get("project")
+        if self.status_user is not None and new_status:
+            old_status = (Task.objects.filter(pk=self.instance.pk).values_list("status", flat=True).first()
+                          if self.instance.pk else None)
+            # These forms have no place for the reason a task is sent back: sending back is done on the task's page
+            problem = approval_problem(self.instance, old_status, new_status, self.status_user, reason=None,
+                                       project=project)
+            if problem:
+                self.add_error("status", problem)
+                return cleaned_data
         if becomes_blocked(self.instance, cleaned_data.get("status")):
             reason = clean_reason(cleaned_data.get(REASON_FIELD))
             if reason:

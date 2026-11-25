@@ -42,6 +42,8 @@
           <div class="col-md-6">{% include "includes/form_field.html" with field=form.budget %}</div>
         </div>
         {% endif %}
+        {# Release 1.6: manager approval before a task is done (changed by admins and the manager; locked otherwise) #}
+        {% include "includes/form_field.html" with field=form.requires_approval %}
       </div>
       <div class="card-footer d-flex flex-wrap justify-content-end gap-2">
         {# Only admins delete projects: the next page asks to type the project's name first #}

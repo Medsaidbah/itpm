@@ -58,6 +58,13 @@
             <div class="datagrid-content {% if project.task_overdue %}text-danger{% endif %}">{{ project.task_overdue }}</div>
           </div>
           {% include "includes/project_money.html" with project=project can_see_budget=can_see_budget %}
+          {% if project.requires_approval %}
+          {# Release 1.6: shown only when the option is on #}
+          <div class="datagrid-item" id="approval">
+            <div class="datagrid-title">{% translate "Approval before done" %}</div>
+            <div class="datagrid-content">{% translate "A manager approves each task before it is done" %}</div>
+          </div>
+          {% endif %}
         </div>
         {% if project.description %}
         <div class="datagrid-title mt-4">{% translate "Description" %}</div>

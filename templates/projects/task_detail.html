@@ -89,23 +89,39 @@
       <div class="card-body">
         <div class="subheader mb-3">{% translate "Status" %}</div>
         {% if can_update_status %}
+        {# Release 1.6: the buttons follow the project's approval option (views.status_buttons) #}
         <form method="post" action="{% url 'task_status' task.pk %}" class="btn-list">
           {% csrf_token %}
-          {% for value, label in status_choices %}
-          {% if value == task.status %}
+          {% for value, label, kind in status_buttons %}
+          {% if kind == "current" %}
           <button type="submit" class="btn btn-primary" disabled>{{ label }}</button>
-          {% elif value == "blocked" %}
+          {% elif kind == "blocked" %}
           {# Blocking needs a reason: this button opens the dialog below, which sends the status and the reason #}
           <button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#block-dialog">{{ label }}</button>
+          {% elif kind == "send_back" %}
+          {# Sending back needs a reason too: its own dialog #}
+          <button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#send-back-dialog">{{ label }}</button>
           {% else %}
           <button type="submit" name="status" value="{{ value }}" class="btn">{{ label }}</button>
           {% endif %}
           {% endfor %}
         </form>
+        {% if task.status == "awaiting_approval" %}
+        {% if can_approve %}{% include "includes/send_back_dialog.html" with action=task_status_url %}{% endif %}
+        {% else %}
         {% include "includes/block_dialog.html" with action=task_status_url %}
+        {% endif %}
         {% else %}
         <span class="badge bg-{{ task.status_color }}-lt">{{ task.get_status_display }}</span>
         <div class="text-secondary small mt-2">{% translate "Only the person assigned to this task, the project's manager and admins can change its status." %}</div>
+        {% endif %}
+        {% if task.status == "awaiting_approval" %}
+        <div class="mt-3" id="awaiting-approval">
+          {% if awaiting_since %}<div>{% blocktranslate with date=awaiting_since|date:_("d M Y") %}Approval asked on {{ date }}{% endblocktranslate %}</div>{% endif %}
+          <div class="small text-secondary">{% translate "A manager of the project approves it (it becomes Done) or sends it back." %}</div>
+        </div>
+        {% elif task.project.requires_approval and task.status != "done" %}
+        <div class="small text-secondary mt-3" id="approval-note">{% translate "In this project, a manager approves a task before it is done." %}</div>
         {% endif %}
         {% comment %}
           Release 1.5: the task's blocks (TaskBlock, written by projects/status.py). Seen by everyone who sees the task.
@@ -272,6 +288,9 @@
             {% if comment.blocking_reason is not None %}
             {# Why the task was blocked: the label is written in the reader's language (projects/blocking.py) #}
             <div class="text-break" dir="auto"><span class="badge bg-red-lt me-1"><i class="ti ti-hand-stop me-1"></i>{% translate "Reason for blocking" %}</span> {{ comment.blocking_reason|linkify|linebreaksbr }}</div>
+            {% elif comment.sent_back_reason is not None %}
+            {# Release 1.6: why the task was sent back (projects/approval.py), the same way #}
+            <div class="text-break" dir="auto"><span class="badge bg-purple-lt me-1"><i class="ti ti-arrow-back-up me-1"></i>{% translate "Reason for sending back" %}</span> {{ comment.sent_back_reason|linkify|linebreaksbr }}</div>
             {% else %}
             <div class="text-break" dir="auto">{{ comment.body|linkify|linebreaksbr }}</div>
             {% endif %}

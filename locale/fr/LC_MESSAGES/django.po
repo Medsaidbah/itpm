@@ -3142,3 +3142,180 @@ msgstr "Personnes sur cette tâche"
 #: templates/projects/task_detail.html
 msgid "Responsible"
 msgstr "Responsable"
+
+#: projects/models.py
+msgid "Awaiting approval"
+msgstr "En attente d'approbation"
+
+#: projects/models.py
+msgid "A task awaits your approval"
+msgstr "Une tâche attend votre approbation"
+
+#: projects/models.py
+msgid "Your task was approved"
+msgstr "Votre tâche a été approuvée"
+
+#: projects/models.py
+msgid "Your task was sent back"
+msgstr "Votre tâche a été renvoyée"
+
+#: projects/approval.py
+msgid "Only the project's managers and admins can approve this task or send it back."
+msgstr "Seuls les chefs du projet et les administrateurs peuvent approuver cette tâche ou la renvoyer."
+
+#: projects/approval.py
+msgid "A task awaiting approval can only be approved (Done) or sent back (In progress)."
+msgstr "Une tâche en attente d'approbation peut seulement être approuvée (Terminé) ou renvoyée (En cours)."
+
+#: projects/approval.py
+msgid "To send the task back, use “Send back” on the task's page: it asks why."
+msgstr "Pour renvoyer la tâche, utilisez « Renvoyer » sur la page de la tâche : on vous demande pourquoi."
+
+#: projects/approval.py
+msgid "A new task can't be awaiting approval."
+msgstr "Une nouvelle tâche ne peut pas être en attente d'approbation."
+
+#: projects/approval.py
+msgid "This project doesn't ask for approval before a task is done."
+msgstr "Ce projet ne demande pas d'approbation avant qu'une tâche soit terminée."
+
+#: projects/approval.py
+msgid "In this project, a manager approves a task before it is done: ask for approval instead."
+msgstr "Dans ce projet, un chef approuve une tâche avant qu'elle soit terminée : demandez plutôt l'approbation."
+
+#: projects/approval.py
+msgid "Say why the task is sent back. The reason is added to the task's comments."
+msgstr "Dites pourquoi la tâche est renvoyée. La raison est ajoutée aux commentaires de la tâche."
+
+#: projects/views.py
+msgid "Approve"
+msgstr "Approuver"
+
+#: projects/views.py
+msgid "Send back"
+msgstr "Renvoyer"
+
+#: projects/views.py
+msgid "Ask for approval"
+msgstr "Demander l'approbation"
+
+#: projects/forms.py
+msgid "Approval before done"
+msgstr "Approbation avant de terminer"
+
+#: projects/forms.py
+msgid "A task's person asks for approval when the work is finished; a manager of the project or an admin approves it (it becomes Done) or sends it back."
+msgstr "La personne de la tâche demande l'approbation quand le travail est fini ; un chef du projet ou un administrateur l'approuve (elle devient Terminé) ou la renvoie."
+
+#: projects/forms.py
+msgid "Only the project's manager and admins can change this."
+msgstr "Seuls le chef de projet et les administrateurs peuvent changer cela."
+
+#: projects/forms.py
+#, python-format
+msgid "A comment can't start with “%(marker)s”: the app uses it to mark the reasons for sending back."
+msgstr "Un commentaire ne peut pas commencer par « %(marker)s » : l'application l'utilise pour marquer les raisons de renvoi."
+
+#: projects/emails.py
+#, python-format
+msgid "Approval asked: %(title)s"
+msgstr "Approbation demandée : %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s finished the task “%(title)s” in the project “%(project)s” and asks for your approval."
+msgstr "%(actor)s a fini la tâche « %(title)s » du projet « %(project)s » et demande votre approbation."
+
+#: projects/emails.py
+msgid "Open the task to approve it or send it back."
+msgstr "Ouvrez la tâche pour l'approuver ou la renvoyer."
+
+#: projects/emails.py
+#, python-format
+msgid "Task approved: %(title)s"
+msgstr "Tâche approuvée : %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s approved your task “%(title)s” in the project “%(project)s”."
+msgstr "%(actor)s a approuvé votre tâche « %(title)s » du projet « %(project)s »."
+
+#: projects/emails.py
+msgid "The task is done."
+msgstr "La tâche est terminée."
+
+#: projects/emails.py
+#, python-format
+msgid "Task sent back: %(title)s"
+msgstr "Tâche renvoyée : %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s sent your task “%(title)s” back in the project “%(project)s”."
+msgstr "%(actor)s a renvoyé votre tâche « %(title)s » du projet « %(project)s »."
+
+#: projects/emails.py
+msgid "The task is in progress again."
+msgstr "La tâche est de nouveau en cours."
+
+#: templates/emails/approval.txt
+#, python-format
+msgid "Reason for sending back: %(reason)s"
+msgstr "Raison du renvoi : %(reason)s"
+
+#: templates/emails/approval.html
+msgid "You get this email when a task asks for your approval, or when your task is approved or sent back. It follows your choice for “A task is given to me”."
+msgstr "Vous recevez cet e-mail quand une tâche demande votre approbation, ou quand votre tâche est approuvée ou renvoyée. Il suit votre choix pour « On me confie une tâche »."
+
+#: templates/includes/send_back_dialog.html
+msgid "Why is this task sent back?"
+msgstr "Pourquoi cette tâche est-elle renvoyée ?"
+
+#: templates/includes/send_back_dialog.html
+msgid "Reason for sending back"
+msgstr "Raison du renvoi"
+
+#: templates/includes/send_back_dialog.html
+msgid "The task goes back to In progress. The reason is added to the task's comments, with your name."
+msgstr "La tâche revient à En cours. La raison est ajoutée aux commentaires de la tâche, avec votre nom."
+
+#: templates/projects/task_detail.html
+#, python-format
+msgid "Approval asked on %(date)s"
+msgstr "Approbation demandée le %(date)s"
+
+#: templates/projects/task_detail.html
+msgid "A manager of the project approves it (it becomes Done) or sends it back."
+msgstr "Un chef du projet l'approuve (elle devient Terminé) ou la renvoie."
+
+#: templates/projects/task_detail.html
+msgid "In this project, a manager approves a task before it is done."
+msgstr "Dans ce projet, un chef approuve une tâche avant qu'elle soit terminée."
+
+#: templates/projects/my_tasks.html
+#, python-format
+msgid "Ask for approval of %(title)s"
+msgstr "Demander l'approbation de %(title)s"
+
+#: templates/projects/project_board.html
+msgid "In this project, a manager approves a task before it is done: drop it in “Awaiting approval”. A manager drops it in Done to approve it, and sends it back from the task's page."
+msgstr "Dans ce projet, un chef approuve une tâche avant qu'elle soit terminée : déposez-la dans « En attente d'approbation ». Un chef la dépose dans Terminé pour l'approuver, et la renvoie depuis la page de la tâche."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(actor)s</bdi> asks for your approval of “<bdi>%(task)s</bdi>”."
+msgstr "<bdi>%(actor)s</bdi> demande votre approbation pour « <bdi>%(task)s</bdi> »."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(actor)s</bdi> approved your task “<bdi>%(task)s</bdi>”: it is done."
+msgstr "<bdi>%(actor)s</bdi> a approuvé votre tâche « <bdi>%(task)s</bdi> » : elle est terminée."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(actor)s</bdi> sent your task “<bdi>%(task)s</bdi>” back: it is in progress again."
+msgstr "<bdi>%(actor)s</bdi> a renvoyé votre tâche « <bdi>%(task)s</bdi> » : elle est de nouveau en cours."
+
+#: templates/projects/project_detail.html
+msgid "A manager approves each task before it is done"
+msgstr "Un chef approuve chaque tâche avant qu'elle soit terminée"

@@ -3314,3 +3314,180 @@ msgstr "الأشخاص في هذه المهمة"
 #: templates/projects/task_detail.html
 msgid "Responsible"
 msgstr "المسؤول"
+
+#: projects/models.py
+msgid "Awaiting approval"
+msgstr "بانتظار الموافقة"
+
+#: projects/models.py
+msgid "A task awaits your approval"
+msgstr "مهمة بانتظار موافقتك"
+
+#: projects/models.py
+msgid "Your task was approved"
+msgstr "تمت الموافقة على مهمتك"
+
+#: projects/models.py
+msgid "Your task was sent back"
+msgstr "أُعيدت مهمتك"
+
+#: projects/approval.py
+msgid "Only the project's managers and admins can approve this task or send it back."
+msgstr "لا يمكن الموافقة على هذه المهمة أو إعادتها إلا لمديري المشروع والمسؤولين."
+
+#: projects/approval.py
+msgid "A task awaiting approval can only be approved (Done) or sent back (In progress)."
+msgstr "المهمة التي بانتظار الموافقة يمكن فقط الموافقة عليها (منجزة) أو إعادتها (قيد التنفيذ)."
+
+#: projects/approval.py
+msgid "To send the task back, use “Send back” on the task's page: it asks why."
+msgstr "لإعادة المهمة، استخدم «إعادة» في صفحة المهمة: سيُطلب منك السبب."
+
+#: projects/approval.py
+msgid "A new task can't be awaiting approval."
+msgstr "لا يمكن أن تكون مهمة جديدة بانتظار الموافقة."
+
+#: projects/approval.py
+msgid "This project doesn't ask for approval before a task is done."
+msgstr "هذا المشروع لا يطلب الموافقة قبل إنجاز المهمة."
+
+#: projects/approval.py
+msgid "In this project, a manager approves a task before it is done: ask for approval instead."
+msgstr "في هذا المشروع، يوافق مدير على المهمة قبل إنجازها: اطلب الموافقة بدلًا من ذلك."
+
+#: projects/approval.py
+msgid "Say why the task is sent back. The reason is added to the task's comments."
+msgstr "اذكر سبب إعادة المهمة. يُضاف السبب إلى تعليقات المهمة."
+
+#: projects/views.py
+msgid "Approve"
+msgstr "موافقة"
+
+#: projects/views.py
+msgid "Send back"
+msgstr "إعادة"
+
+#: projects/views.py
+msgid "Ask for approval"
+msgstr "طلب الموافقة"
+
+#: projects/forms.py
+msgid "Approval before done"
+msgstr "الموافقة قبل الإنجاز"
+
+#: projects/forms.py
+msgid "A task's person asks for approval when the work is finished; a manager of the project or an admin approves it (it becomes Done) or sends it back."
+msgstr "يطلب صاحب المهمة الموافقة عند انتهاء العمل؛ ويوافق عليها مدير المشروع أو مسؤول (فتصبح منجزة) أو يعيدها."
+
+#: projects/forms.py
+msgid "Only the project's manager and admins can change this."
+msgstr "لا يمكن تغيير هذا إلا لمدير المشروع والمسؤولين."
+
+#: projects/forms.py
+#, python-format
+msgid "A comment can't start with “%(marker)s”: the app uses it to mark the reasons for sending back."
+msgstr "لا يمكن أن يبدأ التعليق بـ «%(marker)s»: يستخدمه التطبيق لتمييز أسباب الإعادة."
+
+#: projects/emails.py
+#, python-format
+msgid "Approval asked: %(title)s"
+msgstr "طلب موافقة: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s finished the task “%(title)s” in the project “%(project)s” and asks for your approval."
+msgstr "أنهى %(actor)s المهمة «%(title)s» في المشروع «%(project)s» ويطلب موافقتك."
+
+#: projects/emails.py
+msgid "Open the task to approve it or send it back."
+msgstr "افتح المهمة للموافقة عليها أو إعادتها."
+
+#: projects/emails.py
+#, python-format
+msgid "Task approved: %(title)s"
+msgstr "تمت الموافقة على المهمة: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s approved your task “%(title)s” in the project “%(project)s”."
+msgstr "وافق %(actor)s على مهمتك «%(title)s» في المشروع «%(project)s»."
+
+#: projects/emails.py
+msgid "The task is done."
+msgstr "المهمة منجزة."
+
+#: projects/emails.py
+#, python-format
+msgid "Task sent back: %(title)s"
+msgstr "أُعيدت المهمة: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s sent your task “%(title)s” back in the project “%(project)s”."
+msgstr "أعاد %(actor)s مهمتك «%(title)s» في المشروع «%(project)s»."
+
+#: projects/emails.py
+msgid "The task is in progress again."
+msgstr "المهمة قيد التنفيذ من جديد."
+
+#: templates/emails/approval.txt
+#, python-format
+msgid "Reason for sending back: %(reason)s"
+msgstr "سبب الإعادة: %(reason)s"
+
+#: templates/emails/approval.html
+msgid "You get this email when a task asks for your approval, or when your task is approved or sent back. It follows your choice for “A task is given to me”."
+msgstr "تصلك هذه الرسالة عندما تطلب مهمة موافقتك، أو عند الموافقة على مهمتك أو إعادتها. وهي تتبع اختيارك لـ «إسناد مهمة لي»."
+
+#: templates/includes/send_back_dialog.html
+msgid "Why is this task sent back?"
+msgstr "لماذا تُعاد هذه المهمة؟"
+
+#: templates/includes/send_back_dialog.html
+msgid "Reason for sending back"
+msgstr "سبب الإعادة"
+
+#: templates/includes/send_back_dialog.html
+msgid "The task goes back to In progress. The reason is added to the task's comments, with your name."
+msgstr "تعود المهمة إلى قيد التنفيذ. يُضاف السبب إلى تعليقات المهمة باسمك."
+
+#: templates/projects/task_detail.html
+#, python-format
+msgid "Approval asked on %(date)s"
+msgstr "طُلبت الموافقة في %(date)s"
+
+#: templates/projects/task_detail.html
+msgid "A manager of the project approves it (it becomes Done) or sends it back."
+msgstr "يوافق عليها مدير المشروع (فتصبح منجزة) أو يعيدها."
+
+#: templates/projects/task_detail.html
+msgid "In this project, a manager approves a task before it is done."
+msgstr "في هذا المشروع، يوافق مدير على المهمة قبل إنجازها."
+
+#: templates/projects/my_tasks.html
+#, python-format
+msgid "Ask for approval of %(title)s"
+msgstr "طلب الموافقة على %(title)s"
+
+#: templates/projects/project_board.html
+msgid "In this project, a manager approves a task before it is done: drop it in “Awaiting approval”. A manager drops it in Done to approve it, and sends it back from the task's page."
+msgstr "في هذا المشروع، يوافق مدير على المهمة قبل إنجازها: ضعها في «بانتظار الموافقة». ويضعها المدير في منجزة للموافقة عليها، ويعيدها من صفحة المهمة."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(actor)s</bdi> asks for your approval of “<bdi>%(task)s</bdi>”."
+msgstr "يطلب <bdi>%(actor)s</bdi> موافقتك على «<bdi>%(task)s</bdi>»."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(actor)s</bdi> approved your task “<bdi>%(task)s</bdi>”: it is done."
+msgstr "وافق <bdi>%(actor)s</bdi> على مهمتك «<bdi>%(task)s</bdi>»: أصبحت منجزة."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(actor)s</bdi> sent your task “<bdi>%(task)s</bdi>” back: it is in progress again."
+msgstr "أعاد <bdi>%(actor)s</bdi> مهمتك «<bdi>%(task)s</bdi>»: أصبحت قيد التنفيذ من جديد."
+
+#: templates/projects/project_detail.html
+msgid "A manager approves each task before it is done"
+msgstr "يوافق مدير على كل مهمة قبل إنجازها"

@@ -7,13 +7,29 @@
 - **People on this task.** A task's page shows who works on it: the person it is assigned to ("Responsible"), then
   the people of its subtasks (for a subtask, also the main task's people), each once. On the board, a task's card
   also shows its subtasks' people as small pictures (three at most, then "+N"). Only active accounts are shown.
+- **Manager approval before a task is done**, an option of each project ("Approval before done"), **off for every
+  project**: with it off, nothing changes. The project's manager and admins switch it on in the project form. Then
+  the task's person clicks "Ask for approval" instead of "Done" (also on My tasks; on the board, they drop the card in
+  the new "Awaiting approval" column). The manager, the co-managers and the admins get a notification and an email,
+  and approve the task (it becomes Done) or send it back with a reason (it returns to In progress, the reason is
+  added to the comments); the task's person is told. They can still set Done directly. A task awaiting approval
+  can't be blocked or changed another way until it is approved or sent back. A task approved later counts as done
+  when approval was asked (for the "done on time" figures). Until then it is an open task, late if its due date is
+  past.
 
 ### What MTNIMA needs to know
 
-- **No new settings, no database migration.**
+- **No new settings.** `docker.env` stays exactly as it is.
+- **One database migration, `projects/0013`.** It applies by itself when the new version starts. It adds one column
+  to the projects and to their history (`requires_approval`, false for every existing project, so approval is off
+  everywhere). The new task status and the new notification kinds only add choices: no SQL, no data changed. Nothing
+  is deleted, renamed or rewritten. From 1.4.0 or earlier, the migrations listed under 1.5.0 come first.
 - **How to update:** back up the database and the `itpm_media` volume first, keep the 1.5.0 image, then start the new
   image with the same `docker.env` and volumes.
-- **Going back to 1.5.0** works on the same database: nothing in it changed.
+- **Going back to 1.5.0** works on the same database (it ignores the new column, and the database fills in "off" when
+  1.5.0 creates a project), but first settle every task awaiting approval (approve it or send it back): 1.5.0 doesn't
+  know that status, and the board and the printed report of its project would fail to open. Approval notifications
+  made meanwhile would read there as task assignments.
 
 ## 1.5.0 (2026-11-24)
 

@@ -2,17 +2,23 @@
 
 Two checks: the code itself never sets a task's status (an architecture test that reads the source), and each of
 the seven paths that change a status really goes through change_status (a signal, active only in these tests,
-records any task whose status changes without it)."""
+records any task whose status changes without it).
+
+Release 1.6 (manager approval): the source also never creates a task with a status, the only callers of
+change_status are the seven known paths, the admin panel has no bulk action or list editing that could change a
+status, and, with approval on, the approval rules hold on each of the seven paths."""
 
 import ast
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib import admin
 from django.db.models.signals import pre_save
+from django.test import RequestFactory
 from django.utils import timezone
 
 from accounts.models import User
-from projects.models import Comment, Notification, Task
+from projects.models import Comment, Notification, Project, Task
 from projects.status import StatusRefused, change_status, take_new_status
 
 from .base import TeamTestCase
@@ -56,6 +62,63 @@ class ArchitectureTests(TeamTestCase):
                         found.append(f"{relative}:{node.lineno} bulk_update(..., ['status'])")
         self.assertEqual(found, [], "Change a task's status with projects.status.change_status()")
 
+    def test_no_code_creates_a_task_with_a_status(self):
+        # Release 1.6: a new task gets its status from change_status too (a new task can't be awaiting approval)
+        found = []
+        for relative, path in source_files():
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if not isinstance(node, ast.Call):
+                    continue
+                name = ast.unparse(node.func)
+                creates = (isinstance(node.func, ast.Attribute)
+                           and node.func.attr in ("create", "get_or_create", "update_or_create", "bulk_create")
+                           and "task" in name.lower()) or name == "Task"
+                text = ast.unparse(node)
+                if creates and ("status=" in text or "'status'" in text):
+                    found.append(f"{relative}:{node.lineno} {name}(status=...)")
+        self.assertEqual(found, [], "Give a new task its status with projects.status.change_status()")
+
+    def test_the_only_callers_of_change_status_are_the_seven_paths(self):
+        # A new way of changing a status must be added here, with its tests for the approval rules (release 1.6)
+        callers = set()
+        for relative, path in source_files():
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for function in ast.walk(tree):
+                if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                for node in ast.walk(function):
+                    if isinstance(node, ast.Call) and ast.unparse(node.func).endswith("change_status"):
+                        callers.add(f"{relative}:{function.name}")
+        self.assertEqual(callers, {
+            "projects/views.py:task_status",  # path 1 (also the dialogs and My tasks)
+            "projects/views.py:task_move",  # path 2
+            "projects/views.py:task_create",  # path 3
+            "projects/views.py:task_edit",  # path 4
+            "projects/admin.py:save_model",  # paths 5 and 6 (TaskAdmin; Revert uses it)
+            "projects/admin.py:save_formset",  # path 7 (ProjectAdmin's tasks table)
+        })
+
+    def test_change_status_itself_checks_the_approval_rules(self):
+        tree = ast.parse((Path(settings.BASE_DIR) / "projects" / "status.py").read_text(encoding="utf-8"))
+        function = next(node for node in ast.walk(tree)
+                        if isinstance(node, ast.FunctionDef) and node.name == "change_status")
+        called = {ast.unparse(node.func) for node in ast.walk(function) if isinstance(node, ast.Call)}
+        self.assertIn("approval_problem", called)
+        # And for real: a path that called change_status directly would be refused just the same
+        Project.objects.filter(pk=self.project.pk).update(requires_approval=True)
+        with self.assertRaises(StatusRefused):
+            change_status(Task.objects.get(pk=self.task.pk), "done", by=self.sara)
+        self.assertEqual(Task.objects.get(pk=self.task.pk).status, "todo")
+
+    def test_the_admin_panel_has_no_bulk_way_to_change_a_status(self):
+        request = RequestFactory().get("/admin/")
+        request.user = self.amina
+        for model in (Task, Project):
+            model_admin = admin.site._registry[model]
+            with self.subTest(model=model.__name__):
+                self.assertEqual(set(model_admin.get_actions(request)), {"delete_selected"})
+                self.assertEqual(tuple(model_admin.list_editable), ())
+
     def test_the_scan_would_notice(self):
         # The same rules, on a piece of code that breaks them
         tree = ast.parse("task.status = 'done'\nTask.objects.filter(pk=1).update(status='done')\n")
@@ -64,10 +127,11 @@ class ArchitectureTests(TeamTestCase):
         self.assertEqual(kinds, ["Assign", "Call"])
 
 
-class EveryPathTests(TeamTestCase):
-    """Each path that changes a status, for real; none may change a status without change_status()."""
+class StatusWatchMixin:
+    """Records any task whose status changes without change_status() (self.outside)."""
 
     def setUp(self):
+        super().setUp()
         self.outside = []
 
         def watch(sender, instance, **kwargs):
@@ -86,6 +150,10 @@ class EveryPathTests(TeamTestCase):
 
     def status(self):
         return Task.objects.get(pk=self.task.pk).status
+
+
+class EveryPathTests(StatusWatchMixin, TeamTestCase):
+    """Each path that changes a status, for real; none may change a status without change_status()."""
 
     def test_1_the_task_page_buttons_and_done_on_my_tasks(self):
         self.login(self.sara)
@@ -197,3 +265,87 @@ class ChangeStatusTests(TeamTestCase):
         self.client.post(f"/tasks/{self.task.pk}/edit/", self.task_form_data(status="done", title="Both at once"))
         self.assertEqual(self.task.history.count(), before + 1)  # the title and the status: one version, as before
         self.assertIsInstance(self.omar, User)
+
+
+class EveryPathApprovalTests(StatusWatchMixin, TeamTestCase):
+    """Release 1.6, approval on: on each of the seven paths, "Done" is refused to the people who don't approve, a
+    task awaiting approval only leaves it through an approver, and nothing goes around change_status()."""
+
+    def setUp(self):
+        super().setUp()
+        Project.objects.filter(pk=self.project.pk).update(requires_approval=True)
+
+    def awaiting(self):
+        change_status(Task.objects.get(pk=self.task.pk), "awaiting_approval", by=self.sara)
+
+    def test_1_the_task_page_buttons_and_my_tasks(self):
+        self.login(self.sara)
+        for data in ({"status": "done"}, {"status": "done", "next": "/my-tasks/"}):
+            self.client.post(f"/tasks/{self.task.pk}/status/", data)
+            self.assertEqual(self.status(), "todo")
+        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "awaiting_approval"})
+        self.assertEqual(self.status(), "awaiting_approval")
+        self.login(self.omar)
+        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "done"})
+        self.assertEqual((self.status(), self.outside), ("done", []))
+
+    def test_2_the_board(self):
+        self.login(self.sara)
+        self.assertEqual(self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "done"}).status_code, 400)
+        self.assertEqual(self.status(), "todo")
+        self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "awaiting_approval"})
+        self.assertEqual(self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "done"}).status_code, 400)
+        self.login(self.omar)
+        self.assertEqual(self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "done"}).status_code, 200)
+        self.assertEqual((self.status(), self.outside), ("done", []))
+
+    def test_3_the_new_task_form(self):
+        self.login(self.sara)  # only the project's editors, who approve, reach the form
+        self.assertEqual(self.client.get(f"/projects/{self.project.pk}/tasks/new/").status_code, 403)
+        self.login(self.omar)
+        self.client.post(f"/projects/{self.project.pk}/tasks/new/",
+                         self.task_form_data(title="Waiting already", status="awaiting_approval"))
+        self.assertFalse(Task.objects.filter(title="Waiting already").exists())
+        self.client.post(f"/projects/{self.project.pk}/tasks/new/", self.task_form_data(title="Done", status="done"))
+        self.assertEqual((Task.objects.get(title="Done").status, self.outside), ("done", []))
+
+    def test_4_the_edit_form(self):
+        self.awaiting()
+        self.login(self.sara)
+        self.assertEqual(self.client.get(f"/tasks/{self.task.pk}/edit/").status_code, 403)
+        self.login(self.omar)
+        for status in ("todo", "blocked", "in_progress"):
+            self.client.post(f"/tasks/{self.task.pk}/edit/", self.task_form_data(status=status, blocked_reason="x"))
+            self.assertEqual(self.status(), "awaiting_approval")
+        self.client.post(f"/tasks/{self.task.pk}/edit/", self.task_form_data(status="done"))
+        self.assertEqual((self.status(), self.outside), ("done", []))
+
+    def test_5_the_admin_panels_task_page(self):
+        self.awaiting()
+        self.login(self.sara)
+        self.assertEqual(self.client.get(f"/admin/projects/task/{self.task.pk}/change/").status_code, 302)
+        self.login(self.amina)
+        url = f"/admin/projects/task/{self.task.pk}/change/"
+        self.client.post(url, form_data(self.client.get(url), status=["todo"]))
+        self.assertEqual(self.status(), "awaiting_approval")
+        self.client.post(url, form_data(self.client.get(url), status=["done"]))
+        self.assertEqual((self.status(), self.outside), ("done", []))
+
+    def test_6_the_admin_panels_revert(self):
+        task = Task.objects.get(pk=self.task.pk)
+        change_status(task, "in_progress", by=self.omar)
+        old = task.history.latest()  # a version "in progress"
+        self.awaiting()
+        self.login(self.amina)
+        url = f"/admin/projects/task/{task.pk}/history/{old.history_id}/"
+        self.client.post(url, form_data(self.client.get(url)))
+        self.assertEqual((self.status(), self.outside), ("awaiting_approval", []))  # not sent back without a reason
+
+    def test_7_the_admin_panels_tasks_table(self):
+        self.awaiting()
+        self.login(self.amina)
+        url = f"/admin/projects/project/{self.project.pk}/change/"
+        self.client.post(url, form_data(self.client.get(url), **{"tasks-0-status": ["todo"]}))
+        self.assertEqual(self.status(), "awaiting_approval")
+        self.client.post(url, form_data(self.client.get(url), **{"tasks-0-status": ["done"]}))
+        self.assertEqual((self.status(), self.outside), ("done", []))

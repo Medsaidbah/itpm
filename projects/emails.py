@@ -318,3 +318,52 @@ def email_unblocked(task, finished, finished_by):
         logger.exception("Couldn't send the unblocked task email to %s", person.email)
         return False
     return True
+
+
+# ---------- Manager approval (release 1.6) ----------
+
+
+def approval_texts(kind, task, actor):
+    """The subject, the sentence and the explanation of an approval email, in the current language.
+    Call it inside translation.override(...)."""
+    names = {"actor": actor or _("A deleted user"), "title": task.title, "project": task.project.name}
+    if kind == Notification.Kind.APPROVAL_ASKED:
+        return (
+            _("Approval asked: %(title)s") % names,
+            _("%(actor)s finished the task “%(title)s” in the project “%(project)s” and asks for your approval.") % names,
+            _("Open the task to approve it or send it back."),
+        )
+    if kind == Notification.Kind.APPROVED:
+        return (
+            _("Task approved: %(title)s") % names,
+            _("%(actor)s approved your task “%(title)s” in the project “%(project)s”.") % names,
+            _("The task is done."),
+        )
+    return (  # SENT_BACK
+        _("Task sent back: %(title)s") % names,
+        _("%(actor)s sent your task “%(title)s” back in the project “%(project)s”.") % names,
+        _("The task is in progress again."),
+    )
+
+
+def email_approval(kind, task, person, actor, reason=""):
+    """Tells someone by email that a task awaits their approval, or that their task was approved or sent back (with
+    the reason). Under the person's "A task is given to me" choice. Returns False if the email couldn't be sent (the
+    change and the bell entry are saved anyway)."""
+    if not person.email or not person.email_assigned:
+        return True  # nobody to write to, or the person doesn't want these emails: nothing went wrong
+    language = email_language(person)
+    try:
+        with translation.override(language):
+            subject, headline, detail = approval_texts(kind, task, actor)
+        send_email(
+            person.email,
+            subject,
+            "approval",
+            {"task": task, "person": person, "headline": headline, "detail": detail, "reason": reason},
+            language,
+        )
+    except Exception:  # like a mail server that is down or refuses the email
+        logger.exception("Couldn't send the approval email (%s) to %s", kind, person.email)
+        return False
+    return True

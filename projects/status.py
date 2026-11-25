@@ -14,6 +14,10 @@ Blocked needs a reason, saved as a comment by the person), the block's record (r
 a task becomes Blocked and closed when it leaves Blocked; written nowhere else), completed_at (written by
 Task.save), the person recorded in the history, and, where the path asked for it, the "unblocked" notification and
 email to the people whose task was waiting for this one. projects/tests/test_status.py fails if any other code sets a task's status itself.
+
+Release 1.6, manager approval (projects/approval.py): the approval rules, checked here for every path; the reason a
+task is sent back, saved as a comment ("[sent back] "); the date a task approved was done (when approval was asked);
+and, where the path asked for notifications, the bell and the email for "approval asked", "approved" and "sent back".
 """
 
 from datetime import date
@@ -22,9 +26,10 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from .approval import approval_problem, awaiting_since
 from .blocking import clean_reason, missing_reason_message, record_reason
-from .models import Task, TaskBlock
-from .notifications import tell_unblocked
+from .models import Comment, Notification, Task, TaskBlock
+from .notifications import tell_approval, tell_unblocked
 
 
 class StatusRefused(Exception):
@@ -66,13 +71,16 @@ def take_new_status(task):
 
 
 def change_status(task, new_status, by, reason="", request=None, notify=False, warn=True, save_related=None,
-                  after_save=None, expected_end=None):
+                  after_save=None, expected_end=None, sent_back_reason=None):
     """Gives the task this status and saves it, with everything a status change brings (see the top of this file).
     The whole task is saved once: the other fields a form changed are in the same save (one version in the history).
 
     by: the person making the change. reason: why it becomes Blocked (required then; ignored otherwise).
     expected_end: when the block should end (a date, optional; only when it becomes Blocked).
-    notify: tell the people whose task was waiting for this one when it becomes Done (needs the request).
+    sent_back_reason: why a task awaiting approval is sent back (required then); None on the paths that have no
+    place to say it (sending back is refused there, see projects/approval.py).
+    notify: tell the people whose task was waiting for this one when it becomes Done, and the people concerned by an
+    approval asked, given or refused (needs the request).
     warn: say on the next page when such an email fails (the board doesn't). save_related: a form's save_m2m, done
     in the same transaction right after the task is saved. after_save: called once the change is saved, before the
     notifications, so a page's own messages and emails come in the same order as before.
@@ -80,7 +88,12 @@ def change_status(task, new_status, by, reason="", request=None, notify=False, w
     old_status = status_in_database(task)
     if new_status not in Task.Status.values:
         raise StatusRefused(_("Unknown status."))
+    problem = approval_problem(task, old_status, new_status, by, reason=sent_back_reason)
+    if problem:
+        raise StatusRefused(problem)
     reason = clean_reason(reason)
+    approved = old_status == Task.Status.AWAITING and new_status == Task.Status.DONE
+    sent_back = old_status == Task.Status.AWAITING and new_status == Task.Status.IN_PROGRESS
     becomes_blocked = new_status == Task.Status.BLOCKED and old_status != Task.Status.BLOCKED
     if becomes_blocked and not reason:
         raise StatusRefused(missing_reason_message())
@@ -90,12 +103,17 @@ def change_status(task, new_status, by, reason="", request=None, notify=False, w
         task.saved_by = by  # for Task.save (who put a new person in the team)
         task._history_user = by  # the person in the history (the same as the request's)
         task._status_by_change_status = True  # lets projects/tests/test_status.py check that every path comes here
+        if approved:
+            # Done when the work was finished, that is when approval was asked (the on-time figures use this date)
+            task.completed_at = awaiting_since(task)
         try:
             task.save()  # writes completed_at too
         finally:
             task._status_by_change_status = False
         if save_related:
             save_related()
+        if sent_back:
+            Comment.objects.create(task=task, author=by, body=Comment.SENT_BACK_MARKER + clean_reason(sent_back_reason))
         if becomes_blocked:
             record_reason(task, by, reason)  # the comment, as since release 1.1
             # Release 1.5: the block's record, open until the task leaves Blocked
@@ -105,6 +123,13 @@ def change_status(task, new_status, by, reason="", request=None, notify=False, w
             TaskBlock.objects.filter(task=task, ended_at__isnull=True).update(ended_at=timezone.now(), ended_by=by)
     if after_save:
         after_save()
+    if notify and old_status is not None and new_status != old_status:
+        if new_status == Task.Status.AWAITING:
+            tell_approval(request, task, Notification.Kind.APPROVAL_ASKED, warn=warn)
+        elif approved:
+            tell_approval(request, task, Notification.Kind.APPROVED, warn=warn)
+        elif sent_back:
+            tell_approval(request, task, Notification.Kind.SENT_BACK, reason=clean_reason(sent_back_reason), warn=warn)
     if notify and new_status == Task.Status.DONE and old_status != Task.Status.DONE:
         tell_unblocked(request, task, warn=warn)
     return old_status != new_status

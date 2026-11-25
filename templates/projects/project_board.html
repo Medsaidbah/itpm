@@ -7,7 +7,7 @@
 
 {% block extra_head %}
 <style>
-  /* Four columns side by side. On narrow screens they scroll sideways. */
+  /* The columns side by side (four, or five with approval). On narrow screens they scroll sideways. */
   .board { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 1rem; }
   .board-column { flex: 1 0 16rem; min-width: 16rem; }
   /* An empty column still needs room, so cards can be dropped into it */
@@ -27,6 +27,7 @@
       Drag a card to another column to change its status. You can move the tasks assigned to you;
       the project's manager and admins can move every card.
     {% endblocktranslate %}
+    {% if project.requires_approval %}{% translate "In this project, a manager approves a task before it is done: drop it in “Awaiting approval”. A manager drops it in Done to approve it, and sends it back from the task's page." %}{% endif %}
   </div>
 </div>
 

@@ -40,7 +40,7 @@ One feature per commit, each with its tests, the full test suite passing, and th
 | 1.4 | Task weights (default 1, so today's progress figures don't change) (**Done, 1.4.0**) | 6 |
 | 1.5 | Archive instead of delete for projects and tasks; block records (reason, start, expected end) (**block records Done, 1.5.0**; archiving not started, still open) | 5 |
 | 1.6 | People on this task: the responsible person and the people of the subtasks, on the task page and the board; no database change (**Done**, on `v1.6`, not released yet) | 2 |
-| 1.7 | Manager approval before a task is done, as an option per project, off by default (not started) | 9 |
+| 1.7 | Manager approval before a task is done, as an option per project, off by default (**Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet; the release's one database change, `projects/0013`) | 9 |
 | 1.8 | Requests / ticketing (not started; needs a written requirements note first: who submits, who sorts, how it becomes work) | 13 |
 
 ## Decisions
@@ -149,7 +149,7 @@ owner's look at the result. Archiving, the other half of the roadmap's 1.5, is n
 
 ## Release 1.6 decisions (People on this task)
 
-Status: **Done** on branch `v1.6`, not released yet. No database change.
+Status: **Done** on branch `v1.6`, not released yet. No database change for this feature.
 
 It replaces the earlier "task contributors" idea (several people on one task) unless the director asks for more:
 it shows who works on a task through its subtasks, without a new table.
@@ -162,6 +162,45 @@ it shows who works on a task through its subtasks, without a new table.
   then "+N". A subtask's card keeps only its own person.
 - No new permission rule: these people are all in the project's team, so whoever sees the task already sees them;
   links and pictures follow the existing rules.
+
+## Release 1.6 decisions (manager approval)
+
+Status: **Done** on branch `v1.6`, not released yet, in the same release as "People on this task". It brings the
+release's one database change, `projects/0013`: a new column "requires_approval" on the projects and their history
+(false for every project, kept in the database too), and new choices for the task status and the notifications (no
+SQL). Nothing is deleted, renamed or rewritten.
+
+- An option of each project, "Approval before done", off by default. Admins and the project's manager switch it
+  (in the project form; co-managers see it locked; the admin panel has it too); changes appear in the Activity.
+  Switching it on or off converts nothing.
+- A new task status, "Awaiting approval" (purple). In a project that asks for it, the people who may change a task's
+  status today ask for approval (the "Done" button becomes "Ask for approval", also on My tasks and on the board).
+  The approvers, the manager, the co-managers and the admins (`Project.can_approve`), approve it (it becomes Done) or
+  send it back: the reason is required, saved as a comment ("Reason for sending back"), and the task returns to
+  In progress. An approver sets Done directly, also on their own task. Nobody else can set Done there. The
+  executive stays read-only.
+- A task awaiting approval can only be approved or sent back, by an approver, even after the option is switched off:
+  it can't be blocked (send it back first), put back to To do, or reopened another way. Sending back is done on the
+  task's page (its dialog asks why); the board, the forms and the admin panel refuse it with a message saying so.
+  A new task can't start as awaiting approval.
+- The rules are written once (`projects/approval.py`) and checked in `change_status`, so every path follows them: the
+  task page, its dialogs and My tasks, the board, the new and edit task forms, the admin panel's task page, its
+  Revert and a project's tasks table. The forms and the admin panel show the reason next to the status. There is no
+  bulk action that changes a status. `projects/tests/test_status.py` proves it for each path, and fails if a new
+  caller of `change_status` or code that sets or creates a status appears.
+- The done date of an approved task (`completed_at`, used for the on-time figures) is when approval was asked: the
+  start of its latest stretch in "Awaiting approval", read from the task's history. An approver's own Done is now.
+- A task awaiting approval is an open task everywhere: not done in the progress figures, late when its due date is
+  past (Dashboard, indicators, delay, lists, the people overview, the daily reminder: no change there), shown with its
+  status in the exports and the report. It doesn't free the tasks that wait for it: they are told once it is
+  approved, as before.
+- Subtasks need approval too. Finishing (or approving) the last subtask doesn't touch the main task, as today.
+- The "Awaiting approval" column of the board, the status in the task form and the line of the printed report only
+  appear in a project that asks for approval, or while a task awaits it. With the option off, the pages are as before.
+- Bell notifications: "approval asked" to the manager and the co-managers, "approved" and "sent back" to the task's
+  person; not to the person who did it. Emails for the same, under the "A task is given to me" choice. No daily
+  reminder change. The admin panel sends none (as for "unblocked").
+- Budget and every existing permission rule stay as they are.
 
 ## Later decisions
 
