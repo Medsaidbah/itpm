@@ -9,7 +9,8 @@ The live app (1.0.2) runs at MTNIMA with real data that nobody here has a copy o
 Docker image and runs it on its own database, and the migrations run automatically at start. So:
 
 - Release 1.1 contains only improvements that need **no database change**.
-- Each later release brings **one** database change at a time.
+- Each later release brings **at most one** database change. By the product owner's decision, release 1.6 brings
+  two (`projects/0013` for approval, `projects/0014` for archiving), in one delivery.
 - Every migration is additive: new fields are optional or have a default, existing rows keep working
   unchanged, and no migration deletes or rewrites existing data.
 - The test `projects/tests/test_migrations.py` fails when a model changes without its migration.
@@ -31,7 +32,7 @@ One feature per commit, each with its tests, the full test suite passing, and th
 | 7 | Contribution summary on people's pages | 11 | Done |
 | 8 | A reason is required when a task is blocked | 5 (part) | Done |
 
-## Later releases: one database change each
+## Later releases: at most one database change each (1.6: two, by the owner's decision)
 
 | Release | Feature | Idea |
 |---|---|---|
@@ -40,7 +41,7 @@ One feature per commit, each with its tests, the full test suite passing, and th
 | 1.4 | Task weights (default 1, so today's progress figures don't change) (**Done, 1.4.0**) | 6 |
 | 1.5 | Archive instead of delete for projects and tasks; block records (reason, start, expected end) (**block records Done, 1.5.0**; archiving **Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet, `projects/0014`) | 5 |
 | 1.6 | People on this task: the responsible person and the people of the subtasks, on the task page and the board; no database change (**Done**, on `v1.6`, not released yet) | 2 |
-| 1.7 | Manager approval before a task is done, as an option per project, off by default (**Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet; the release's one database change, `projects/0013`) | 9 |
+| 1.7 | Manager approval before a task is done, as an option per project, off by default (**Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet; `projects/0013`) | 9 |
 | 1.8 | Requests / ticketing (not started; needs a written requirements note first: who submits, who sorts, how it becomes work) | 13 |
 
 ## Decisions
@@ -166,7 +167,7 @@ it shows who works on a task through its subtasks, without a new table.
 ## Release 1.6 decisions (manager approval)
 
 Status: **Done** on branch `v1.6`, not released yet, in the same release as "People on this task". It brings the
-release's one database change, `projects/0013`: a new column "requires_approval" on the projects and their history
+first of the release's two database changes, `projects/0013`: a new column "requires_approval" on the projects and their history
 (false for every project, kept in the database too), and new choices for the task status and the notifications (no
 SQL). Nothing is deleted, renamed or rewritten.
 
@@ -208,8 +209,10 @@ SQL). Nothing is deleted, renamed or rewritten.
 - The "Awaiting approval" column of the board, the status in the task form and the line of the printed report only
   appear in a project that asks for approval, or while a task awaits it. With the option off, the pages are as before.
 - Bell notifications: "approval asked" to the manager and the co-managers, "approved" and "sent back" to the task's
-  person; not to the person who did it. Emails for the same, under the "A task is given to me" choice. The admin
-  panel sends none (as for "unblocked").
+  person; not to the person who did it. Emails for the same, under the email choice now called "A task is given to
+  me, or an approval concerns me" (no new choice). Clean-up after the build: the admin panel (a task's page, its
+  Revert, a project's tasks table) now sends the "unblocked" and approval notifications like the app, through the
+  same code (`change_status` with `notify`).
 - Budget and every existing permission rule stay as they are.
 
 ## Release 1.6 decisions (archiving instead of deleting)

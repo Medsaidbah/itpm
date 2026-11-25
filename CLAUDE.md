@@ -23,8 +23,9 @@ Deployment details for the infrastructure team are in DEPLOY-DOCKER.md.
 ## Roadmap
 
 The approved release plan and the product owner's decisions are in `docs/ROADMAP.md`. Follow it:
-- 1.1 has no database change. Each later release has exactly one database change, and its migration is
-  additive: defaults for old rows, never deleting or rewriting existing data.
+- 1.1 has no database change. Each later release has at most one database change, and its migration is
+  additive: defaults for old rows, never deleting or rewriting existing data. By the owner's decision, 1.6 has two
+  (`projects/0013` approval, `projects/0014` archiving), delivered together.
 - One feature per commit, with tests, the full suite passing, and en/fr/ar translations (including
   right to left). Stop and report after each feature.
 - Ask before any change to how people use the app today.
@@ -69,7 +70,7 @@ The database user must be allowed to create databases, because Django creates a 
 .venv\Scripts\python.exe manage.py test projects.tests.test_permissions
 ```
 
-Run the full suite and expect it to pass (it takes a little over a minute).
+Run the full suite and expect it to pass (it takes about two and a half minutes).
 `OSError: down` tracebacks and "Email ... failed" lines in the output come from the email tests, which make sending fail on purpose. They are not failures.
 
 ## Building the image

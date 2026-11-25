@@ -145,6 +145,19 @@ class BoardTests(PeopleTestCase):
             Task.objects.create(project=self.project, parent=main, title=f"Sub {number}", assignee=self.lina)
         self.assertEqual(queries(), before)
 
+    def test_no_new_query_per_card_for_a_team_member_either(self):
+        # Who may move a card asks about the project's co-managers: once for the page, not once per card
+        def queries():
+            with CaptureQueriesContext(connection) as captured:
+                self.board(self.lina)
+            return len(captured)
+
+        self.login(self.lina)  # (then each count logs in the same way)
+        before = queries()
+        for number in range(5):
+            Task.objects.create(project=self.project, title=f"More {number}", assignee=self.nadia)
+        self.assertEqual(queries(), before)
+
     def test_every_role_sees_the_same_board(self):
         for person in (self.amina, self.omar, self.lina, self.sara, self.eva):
             with self.subTest(person=person.username):

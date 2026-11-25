@@ -256,6 +256,25 @@ class ApproveAndSendBackTests(ApprovalTestCase):
         self.client.post(url, form_data(self.client.get(url), status=["done"]))
         self.assertEqual(self.status(), "done")
 
+    def test_the_admin_panel_tells_people_like_the_app(self):
+        # Release 1.6 clean-up: the same notifications, from change_status, on the admin panel's paths
+        waiting = Task.objects.create(project=self.project, title="After it", assignee=self.nadia)
+        waiting.depends_on.add(self.task)
+        self.login(self.amina)
+        url = f"/admin/projects/task/{self.task.pk}/change/"
+        self.client.post(url, form_data(self.client.get(url), status=["done"]))
+        self.assertEqual(Notification.objects.get(kind="approved").recipient, self.sara)
+        self.assertEqual(Notification.objects.get(kind="unblocked").recipient, self.nadia)
+        other = Task.objects.create(project=self.project, title="Second", assignee=self.sara)
+        url = f"/admin/projects/project/{self.project.pk}/change/"
+        data = form_data(self.client.get(url))
+        row = next(key[:-len("-id")] for key, value in data.items()
+                   if key.startswith("tasks-") and key.endswith("-id") and value == str(other.pk))
+        self.client.post(url, {**data, f"{row}-status": ["awaiting_approval"]})
+        self.assertEqual(Task.objects.get(pk=other.pk).status, "awaiting_approval")
+        self.assertEqual({note.recipient for note in Notification.objects.filter(kind="approval_asked", task=other)},
+                         {self.omar, self.lina})
+
     def test_a_waiting_task_cant_be_blocked_or_put_back_to_to_do(self):
         message = "A task awaiting approval can only be approved (Done) or sent back (In progress)."
         self.login(self.omar)
@@ -505,6 +524,17 @@ class FiguresTests(ApprovalTestCase):
         self.assertIn("Install the firewall", html)
         self.assertIn("Awaiting approval", html)
         self.assertNotIn(f'action="/tasks/{self.task.pk}/status/"', html)
+
+
+class EmailChoiceTests(ApprovalTestCase):
+    def test_the_choice_names_approvals_in_every_language(self):
+        for language, label in (("en", "A task is given to me, or an approval concerns me"),
+                                ("fr", "On me confie une tâche, ou une approbation me concerne"),
+                                ("ar", "إسناد مهمة لي، أو موافقة تخصني")):
+            with self.subTest(language=language):
+                User.objects.filter(pk=self.sara.pk).update(language=language)
+                self.login(self.sara)
+                self.assertContains(self.client.get("/profile/"), escaped(label))
 
 
 class LanguageTests(ApprovalTestCase):

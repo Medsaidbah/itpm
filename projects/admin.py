@@ -169,13 +169,14 @@ class ProjectAdmin(ArchivedReadOnlyMixin, NoExecutivesMixin, SimpleHistoryAdmin)
                 obj.added_by = request.user  # remember who added each new team member
             # A task of the table (path 7 of projects/status.py): change_status gives its status and saves it, with
             # the reason it was just blocked, as a comment by this admin; a task given to someone outside the team
-            # puts that person in the team, remembered as added by this admin (see Task.save). No "unblocked"
-            # notification from the admin panel (as before).
+            # puts that person in the team, remembered as added by this admin (see Task.save). Since release 1.6 it
+            # also sends the "unblocked" and approval notifications, like the app.
             if isinstance(obj, Task):
                 task_form = forms_by_instance.get(id(obj))
                 reason = getattr(task_form, "blocking_reason", None) or ""
                 change_status(obj, take_new_status(obj), by=request.user, reason=reason,
-                              expected_end=getattr(task_form, "blocking_expected_end", None))
+                              expected_end=getattr(task_form, "blocking_expected_end", None),
+                              request=request, notify=True)
                 continue
             obj.save()
         for obj in formset.deleted_objects:
@@ -221,6 +222,7 @@ class TaskAdmin(ArchivedReadOnlyMixin, NoExecutivesMixin, SimpleHistoryAdmin):
     list_display = [
         "title", "project", "status", "priority", "assignee", "due_date", "is_milestone", "overdue", "archived",
     ]
+    list_select_related = ["project", "assignee"]  # (Django leaves out the empty-able assignee by itself)
 
     def archived_now(self, obj):
         return Task.objects.filter(pk=obj.pk).archived().exists()
@@ -255,11 +257,11 @@ class TaskAdmin(ArchivedReadOnlyMixin, NoExecutivesMixin, SimpleHistoryAdmin):
         # A task's page and its "Revert" (paths 5 and 6 of projects/status.py): change_status gives the status and
         # saves the task, with the reason it was just blocked as a comment by this admin, and this admin in the
         # history (what SimpleHistoryAdmin.save_model did). Given to someone outside the team, the task puts that
-        # person in the team, remembered as added by this admin (see Task.save). No "unblocked" notification from
-        # here (as before). Release 1.6: an old version never archives or restores the task.
+        # person in the team, remembered as added by this admin (see Task.save). Release 1.6: the "unblocked" and
+        # approval notifications, like the app; an old version never archives or restores the task.
         keep_archive_state(obj)
         change_status(obj, take_new_status(obj), by=request.user, reason=form.blocking_reason or "",
-                      expected_end=form.blocking_expected_end)
+                      expected_end=form.blocking_expected_end, request=request, notify=True)
 
     def save_formset(self, request, form, formset, change):
         # Fill in the comment author and the file uploader automatically

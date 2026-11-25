@@ -193,8 +193,7 @@ class QueryCountTests(LateRuleTestCase):
         addresses = [f"/projects/{self.project.pk}/board/", f"/projects/{self.project.pk}/",
                      f"/projects/{self.project.pk}/report/", f"/projects/{self.project.pk}/export.xlsx", "/dashboard/",
                      f"/people/{self.sara.pk}/", "/administration/tasks/", "/administration/tasks/?state=late",
-                     f"/administration/users/{self.sara.pk}/"]
-        # (Not the admin panel's task list: it already reads each task's person on its own, before release 1.6.)
+                     f"/administration/users/{self.sara.pk}/", "/admin/projects/task/"]
         self.login(self.amina)
         before = {address: self.count(address) for address in addresses}
         self.login(self.sara)

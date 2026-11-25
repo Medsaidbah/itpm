@@ -348,7 +348,7 @@ def approval_texts(kind, task, actor):
 
 def email_approval(kind, task, person, actor, reason=""):
     """Tells someone by email that a task awaits their approval, or that their task was approved or sent back (with
-    the reason). Under the person's "A task is given to me" choice. Returns False if the email couldn't be sent (the
+    the reason). Under the person's "A task is given to me, or an approval concerns me" choice. Returns False if the email couldn't be sent (the
     change and the bell entry are saved anyway)."""
     if not person.email or not person.email_assigned:
         return True  # nobody to write to, or the person doesn't want these emails: nothing went wrong

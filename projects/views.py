@@ -817,13 +817,14 @@ def project_board(request, pk):
     # Cards keep the order people chose by dragging ("position"), then their due date
     # The subtasks and their people come with the cards in one more query (release 1.6), not one query per card
     # (release 1.6: not the archived tasks; nobody moves the cards of an archived project)
-    tasks = project.tasks.filter(archived_at__isnull=True).select_related("assignee", "parent", "project") \
+    tasks = project.tasks.filter(archived_at__isnull=True).select_related("assignee", "parent") \
         .with_lateness().prefetch_related(
             "depends_on", Prefetch("subtasks", queryset=Task.objects.filter(archived_at__isnull=True)
                                    .select_related("assignee")))
     cards_by_status = {status: [] for status in Task.Status.values}
     approver = project.can_approve(request.user)
     for task in tasks:
+        task.project = project  # the page's project: its co-managers are read once, not once per card
         # Only the people who may change a task's status can drag its card; a card awaiting approval, only the
         # people who approve (release 1.6)
         task.movable = task.can_update_status(request.user) and (task.status != Task.Status.AWAITING or approver)
