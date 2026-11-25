@@ -168,6 +168,10 @@ def project_event(version, projects, people, sees_money=False):
         event.changes = [(PROJECT_FIELDS["manager"], None, readable(version, "manager", people, {}))]
     elif version.history_type == "-":
         event.icon, event.color, event.action, event.url = "ti-trash", "red", _("deleted the project"), ""
+    elif version.previous and archive_change(version):
+        # Release 1.6: archived or restored (projects/archive.py)
+        event.icon, event.color = ("ti-archive", "secondary") if version.archived_at else ("ti-archive-off", "green")
+        event.action = _("archived the project") if version.archived_at else _("restored the project")
     elif version.previous:
         fields = {**PROJECT_FIELDS, **BUDGET_FIELDS} if sees_money else PROJECT_FIELDS
         event.changes = changes_between(version.previous, version, fields, people, {})
@@ -199,6 +203,10 @@ def task_event(version, tasks, projects, people):
         event.icon, event.color, event.action, event.url = "ti-trash", "red", _("deleted the task"), ""
     elif version.previous and version.previous.project_id != version.project_id:
         pass  # moved here from another project: its earlier values belong to that project, so they aren't shown
+    elif version.previous and archive_change(version):
+        # Release 1.6: archived or restored (projects/archive.py)
+        event.icon, event.color = ("ti-archive", "secondary") if version.archived_at else ("ti-archive-off", "green")
+        event.action = _("archived the task") if version.archived_at else _("restored the task")
     elif version.previous:
         event.changes = changes_between(version.previous, version, TASK_FIELDS, people, tasks)
         if not event.changes:
@@ -206,6 +214,12 @@ def task_event(version, tasks, projects, people):
         if version.status == Task.Status.DONE and version.previous.status != Task.Status.DONE:
             event.icon, event.color = "ti-check", "green"  # the task was just finished
     return event
+
+
+def archive_change(version):
+    """Release 1.6: this saved version archived or restored the project or task (the old versions saved before the
+    migration have no archived_at: they read as not archived)."""
+    return getattr(version.previous, "archived_at", None) != getattr(version, "archived_at", None)
 
 
 def team_event(version, projects, people):

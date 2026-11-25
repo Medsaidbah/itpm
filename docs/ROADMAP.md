@@ -38,7 +38,7 @@ One feature per commit, each with its tests, the full test suite passing, and th
 | 1.2 | Read-only executive role: sees every project, indicator, team, activity, delay and blocker; edits nothing (**Done, 1.2.0**) | 14 |
 | 1.3 | Project type (internal / external / not specified), external partner and budget (**Done, 1.3.0**) | 12 |
 | 1.4 | Task weights (default 1, so today's progress figures don't change) (**Done, 1.4.0**) | 6 |
-| 1.5 | Archive instead of delete for projects and tasks; block records (reason, start, expected end) (**block records Done, 1.5.0**; archiving not started, still open) | 5 |
+| 1.5 | Archive instead of delete for projects and tasks; block records (reason, start, expected end) (**block records Done, 1.5.0**; archiving **Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet, `projects/0014`) | 5 |
 | 1.6 | People on this task: the responsible person and the people of the subtasks, on the task page and the board; no database change (**Done**, on `v1.6`, not released yet) | 2 |
 | 1.7 | Manager approval before a task is done, as an option per project, off by default (**Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet; the release's one database change, `projects/0013`) | 9 |
 | 1.8 | Requests / ticketing (not started; needs a written requirements note first: who submits, who sorts, how it becomes work) | 13 |
@@ -211,6 +211,44 @@ SQL). Nothing is deleted, renamed or rewritten.
   person; not to the person who did it. Emails for the same, under the "A task is given to me" choice. The admin
   panel sends none (as for "unblocked").
 - Budget and every existing permission rule stay as they are.
+
+## Release 1.6 decisions (archiving instead of deleting)
+
+Status: archive and restore **Done** on branch `v1.6`, not released yet. The product owner put it in release 1.6, so
+1.6 brings two database changes (`projects/0013` for approval, `projects/0014` for archiving), each additive.
+
+The owner's decisions (2026-11-25):
+- Archive and restore a project: admins and the project's main manager only (co-managers cannot, the budget's rule).
+  A task: any editor of the project (admins, the manager, the co-managers).
+- Delete stays possible, for admins only, and only on archived items, with a confirmation, also in the admin panel and
+  its bulk delete. Archiving is the normal way to remove something.
+- Members still see archived items, read-only. Done work in archived items still counts in the contribution figures.
+  Anything can be archived whatever its status. Tasks waiting for an archived task stop waiting, silently.
+
+As built (`projects/archive.py`, the one place for these rules):
+- `projects/0014` adds `archived_at` (empty = not archived, `DEFAULT NULL` in the database too) and `archived_by` (empty
+  if that account is deleted) to the projects, the tasks and their history. Nothing is archived by the migration.
+- An archived project or task is read-only for everyone: no edit, status change, comment, file, team change, date drag
+  or link. The permission rules say no, `change_status` refuses it, and a guard refuses any other save of an archived
+  item (and any change of the archive fields outside `projects/archive.py`), whatever the path. In the admin panel its
+  page is view-only and its Revert is refused; a Revert never archives or restores; the tasks table of a project
+  leaves archived tasks out; nothing is added to an archived project or main task.
+- Hidden from: the project list (it has an "Archived" filter; "All projects" means all the not archived ones), the
+  home cards, My tasks, the Dashboard, the board, the timeline, the project page's task list, the report and the task
+  export, the progress and expected progress, the delay and the indicators, the "Late" filters, the daily reminder,
+  the open and overdue figures, Administration's lists and counts (its project and task lists have an "Archived"
+  filter), a person's lists of projects and open tasks, and the "open tasks" rules (team removal, becoming an
+  executive). Still shown, read-only, with a banner ("Archived on … by …") and "Restore" for the people who may: by a
+  link, the "Archived" filter, the project page's "Archived tasks" section, the Activity ("archived the task",
+  "restored the project"...), notifications already sent. The project export follows the list's filter.
+- A main task takes its subtasks with it (at the same moment) and brings back those archived with it; a subtask
+  archived on its own before stays archived. A task of an archived project isn't archived itself: it comes back with
+  the project. A subtask of an archived main task, or a task of an archived project, isn't restored on its own
+  ("restore the main task / the project first").
+- Status, block records and links stay as they are and come back with the item (a blocked task stays blocked, a task
+  awaiting approval keeps waiting). A task waiting for an archived task stops waiting for it (no notification); no
+  task starts waiting for an archived task.
+- No notification and no email for archiving or restoring.
 
 ## Later decisions
 

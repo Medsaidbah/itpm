@@ -63,7 +63,7 @@ def missing_details():
 def home(request):
     """The first page of the section: a few numbers, and where to go from there."""
     active = User.objects.filter(is_active=True)
-    open_tasks = Task.objects.exclude(status=Task.Status.DONE)
+    open_tasks = Task.objects.not_archived().exclude(status=Task.Status.DONE)  # (release 1.6: nothing archived)
     context = {
         "section": "home",
         "open_tasks": open_tasks.count(),
@@ -73,8 +73,8 @@ def home(request):
         "admin_count": active.filter(role=User.Role.ADMIN).count(),
         "missing_count": active.filter(missing_details()).count(),
         "locked_count": sum(1 for group in failed_logins(request) if group.locked),
-        "active_projects": Project.objects.filter(status__in=Project.ACTIVE_STATUSES).count(),
-        "finished_projects": Project.objects.exclude(status__in=Project.ACTIVE_STATUSES).count(),
+        "active_projects": Project.objects.not_archived().filter(status__in=Project.ACTIVE_STATUSES).count(),
+        "finished_projects": Project.objects.not_archived().exclude(status__in=Project.ACTIVE_STATUSES).count(),
         "emails_failed": sum(1 for row in EmailOutbox.objects.filter(sent_at__isnull=True) if row.state == "failed"),
         "feedback_total": Feedback.objects.count(),
         "feedback_new": Feedback.objects.filter(reviewed_at__isnull=True).count(),
@@ -117,13 +117,14 @@ def user_list(request):
         )
 
     # Each person's projects and open tasks, counted in three queries however many people there are
-    managed = dict(Project.objects.values_list("manager").annotate(count=Count("id")).order_by())
+    managed = dict(Project.objects.not_archived().values_list("manager").annotate(count=Count("id")).order_by())
     member = dict(
-        ProjectMember.objects.exclude(project__manager=F("user"))  # a manager's old member line doesn't count
+        ProjectMember.objects.filter(project__archived_at__isnull=True)  # (release 1.6: not the archived projects)
+        .exclude(project__manager=F("user"))  # a manager's old member line doesn't count
         .values_list("user").annotate(count=Count("id")).order_by()
     )
     open_tasks = dict(
-        Task.objects.exclude(status=Task.Status.DONE).filter(assignee__isnull=False)
+        Task.objects.not_archived().exclude(status=Task.Status.DONE).filter(assignee__isnull=False)
         .values_list("assignee").annotate(count=Count("id")).order_by()
     )
     locked = {group.username for group in failed_logins(request) if group.locked}
@@ -176,12 +177,14 @@ def user_detail(request, pk):
 
     # Every project the person manages or is a member of, with their open tasks in each one
     open_tasks = list(
-        Task.objects.filter(assignee=person).exclude(status=Task.Status.DONE)
+        Task.objects.filter(assignee=person).not_archived().exclude(status=Task.Status.DONE)
         .select_related("project").with_lateness().order_by(F("due_date").asc(nulls_last=True), "id")
     )
     open_per_project = Counter(task.project_id for task in open_tasks)
-    managed = list(Project.objects.filter(manager=person).order_by("name"))
-    member = list(Project.objects.filter(memberships__user=person).exclude(manager=person).order_by("name"))
+    # (release 1.6: not the archived projects: their teams don't change)
+    managed = list(Project.objects.not_archived().filter(manager=person).order_by("name"))
+    member = list(Project.objects.not_archived().filter(memberships__user=person).exclude(manager=person)
+                  .order_by("name"))
     for project in managed + member:
         project.open_count = open_per_project.get(project.pk, 0)
 
@@ -298,9 +301,10 @@ def user_deactivate(request, pk):
     context = {
         "section": "users",
         "person": person,
-        "open_tasks": Task.objects.filter(assignee=person).exclude(status=Task.Status.DONE)
+        "open_tasks": Task.objects.filter(assignee=person).not_archived().exclude(status=Task.Status.DONE)
         .select_related("project").with_lateness().order_by("project__name", "id"),
-        "managed_projects": Project.objects.filter(manager=person, status__in=Project.ACTIVE_STATUSES).order_by("name"),
+        "managed_projects": Project.objects.not_archived().filter(manager=person, status__in=Project.ACTIVE_STATUSES)
+        .order_by("name"),
     }
     return render(request, "administration/user_deactivate.html", context)
 
@@ -344,6 +348,9 @@ def user_remove_project(request, pk, project_pk):
     person = get_object_or_404(User, pk=pk)
     project = get_object_or_404(Project, pk=project_pk)
     names = {"person": person, "project": project}
+    if project.is_archived:  # release 1.6: an archived project's team doesn't change
+        messages.error(request, _("%(project)s is archived: its team can't change.") % names)
+        return redirect("admin_user", pk)
     if person.pk == project.manager_id:
         messages.error(
             request,
@@ -407,8 +414,11 @@ def project_list(request):
     projects = (
         Project.objects.with_task_counts().select_related("manager").prefetch_related("members").order_by("name")
     )
-    status = request.GET.get("status", "all")  # all (the default), active, or one status
-    if status == "active":
+    status = request.GET.get("status", "all")  # all (the default), active, one status, or archived (release 1.6)
+    projects = projects.archived() if status == "archived" else projects.not_archived()
+    if status == "archived":
+        pass
+    elif status == "active":
         projects = projects.filter(status__in=Project.ACTIVE_STATUSES)
     elif status in Project.Status.values:
         projects = projects.filter(status=status)
@@ -442,12 +452,16 @@ def task_list(request):
     words of the title. Long lists are cut into pages of 50."""
     tasks = Task.objects.select_related("project", "assignee", "parent").with_lateness()
 
-    state = request.GET.get("state", "open")  # open (the default), late, done or all
-    if state == "late":
+    state = request.GET.get("state", "open")  # open (the default), late, done, all or archived (release 1.6)
+    # Release 1.6: "archived" shows the archived tasks (also those of archived projects); the others leave them out
+    tasks = tasks.archived() if state == "archived" else tasks.not_archived()
+    if state in ("archived", "all"):
+        pass
+    elif state == "late":
         tasks = tasks.late()  # the one late rule (projects.models.late_tasks)
     elif state == "done":
         tasks = tasks.filter(status=Task.Status.DONE)
-    elif state != "all":
+    else:
         state = "open"
         tasks = tasks.exclude(status=Task.Status.DONE)
 

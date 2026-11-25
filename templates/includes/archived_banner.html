@@ -1,0 +1,23 @@
+{% load i18n %}{% comment %}
+  Release 1.6: the banner of an archived project or task (projects/archive.py): when, by whom, read-only, and
+  "Restore" for the people who may. Use: {% include "includes/archived_banner.html" with item=<project or task> restore_url=<address or nothing> %}
+  For a task of an archived project (not archived itself), use project_archived=True: it says so and links to the project.
+{% endcomment %}
+<div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2" role="status" id="archived-banner">
+  <i class="ti ti-archive"></i>
+  <div class="me-auto">
+    {% if project_archived %}
+    {% blocktranslate with date=item.project.archived_at|date:_("d M Y") %}The project of this task was archived on {{ date }}. The task is read-only.{% endblocktranslate %}
+    <a href="{{ item.project.get_absolute_url }}"><bdi>{{ item.project }}</bdi></a>
+    {% else %}
+    {% blocktranslate with date=item.archived_at|date:_("d M Y") person=item.archived_by|default:_("A deleted user") %}Archived on {{ date }} by {{ person }}. Read-only: nothing can be changed.{% endblocktranslate %}
+    {% if problem %}<div class="small text-secondary">{{ problem }}</div>{% endif %}
+    {% endif %}
+  </div>
+  {% if restore_url %}
+  <form method="post" action="{{ restore_url }}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm"><i class="ti ti-archive-off me-1"></i>{% translate "Restore" %}</button>
+  </form>
+  {% endif %}
+</div>

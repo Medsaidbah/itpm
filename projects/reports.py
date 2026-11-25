@@ -69,7 +69,8 @@ def excel_response(workbook, filename):
 def ordered_tasks(project):
     """The project's tasks in reading order: each main task, then its subtasks. Sorted by due date."""
     tasks = list(
-        project.tasks.select_related("assignee", "parent")
+        project.tasks.filter(archived_at__isnull=True)  # (release 1.6: not the archived tasks)
+        .select_related("assignee", "parent")
         .with_lateness()  # "Late" (release 1.6: models.late_tasks), in the same query
         .prefetch_related("depends_on")
         .order_by("due_date", "id")

@@ -180,14 +180,16 @@ class TaskForm(BootstrapFormMixin, BlockingReasonForm):
             self.fields["status"].choices = [
                 choice for choice in self.fields["status"].choices if choice[0] != Task.Status.AWAITING]
 
-        # Only this project's tasks can be chosen, and never the task itself
+        # Only this project's tasks can be chosen, and never the task itself. Release 1.6: never an archived task,
+        # but the archived tasks this one already waits for stay ticked (saving the form keeps the links)
         others = project.tasks.select_related("parent")
         if self.instance.pk:
             others = others.exclude(pk=self.instance.pk)
+        kept_links = self.instance.depends_on.filter(archived_at__isnull=False) if self.instance.pk else Task.objects.none()
 
-        self.fields["parent"].queryset = others.filter(parent__isnull=True)
+        self.fields["parent"].queryset = others.filter(parent__isnull=True, archived_at__isnull=True)
         self.fields["parent"].empty_label = _("None (this is a main task)")
-        self.fields["depends_on"].queryset = others
+        self.fields["depends_on"].queryset = others.filter(Q(archived_at__isnull=True) | Q(pk__in=kept_links))
         # Show subtasks as "Main task › Subtask", so tasks with the same name can be told apart
         self.fields["depends_on"].label_from_instance = (
             lambda task: f"{task.parent} › {task}" if task.parent_id else str(task)

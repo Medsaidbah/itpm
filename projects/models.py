@@ -34,23 +34,33 @@ PRIORITY_COLORS = {"low": "secondary", "medium": "cyan", "high": "orange", "crit
 
 
 class ProjectQuerySet(models.QuerySet):
+    def not_archived(self):
+        """Release 1.6: the projects that aren't archived (every list, count and figure starts from these)."""
+        return self.filter(archived_at__isnull=True)
+
+    def archived(self):
+        return self.filter(archived_at__isnull=False)
+
     def with_task_counts(self):
-        """Count every project's tasks in one database query, so long lists stay fast."""
-        done = Q(tasks__status=Task.Status.DONE)
-        due = Q(tasks__due_date__lt=timezone.localdate())
+        """Count every project's tasks in one database query, so long lists stay fast.
+        Release 1.6: tasks archived on their own don't count (a task of an archived project still does, on that
+        project's own read-only pages)."""
+        kept = Q(tasks__archived_at__isnull=True)
+        done = Q(tasks__status=Task.Status.DONE) & kept
+        due = Q(tasks__due_date__lt=timezone.localdate()) & kept
         # Release 1.6: the late tasks follow the one rule of late_tasks() (a task awaiting approval may not be late),
         # counted in a subquery of the same query
         late = Task.objects.filter(late_tasks(), project=OuterRef("pk")).order_by().values("project")
         return self.annotate(
-            task_total=Count("tasks"),
+            task_total=Count("tasks", filter=kept),
             task_done=Count("tasks", filter=done),
             task_overdue=Coalesce(Subquery(late.annotate(count=Count("pk")).values("count")[:1]), 0),
             # For the schedule (projects/schedule.py): tasks with a due date, and tasks due before today
-            task_dated=Count("tasks", filter=Q(tasks__due_date__isnull=False)),
+            task_dated=Count("tasks", filter=Q(tasks__due_date__isnull=False) & kept),
             task_due=Count("tasks", filter=due),
             # Release 1.4: the weights behind the progress and the expected progress (with every weight at 1,
             # these are the counts above, so nothing changes until someone gives a task another weight)
-            weight_total=Coalesce(Sum("tasks__weight"), 0),
+            weight_total=Coalesce(Sum("tasks__weight", filter=kept), 0),
             weight_done=Coalesce(Sum("tasks__weight", filter=done), 0),
             weight_due=Coalesce(Sum("tasks__weight", filter=due), 0),
         )
@@ -60,18 +70,19 @@ class ProjectQuerySet(models.QuerySet):
 
     def late(self):
         """The end date has passed, but the project isn't finished (Project.is_overdue)."""
-        return self.filter(status__in=Project.ACTIVE_STATUSES, end_date__lt=timezone.localdate())
+        return self.not_archived().filter(status__in=Project.ACTIVE_STATUSES, end_date__lt=timezone.localdate())
 
     def behind_schedule(self):
         """Behind schedule and not late (Project.delay == "behind": late is the stronger signal).
         The schedule is worked out in Python from the counts of with_task_counts(): one query for all."""
-        measured = self.filter(status__in=[Project.Status.PLANNED, Project.Status.IN_PROGRESS]).with_task_counts()
+        measured = self.not_archived().filter(
+            status__in=[Project.Status.PLANNED, Project.Status.IN_PROGRESS]).with_task_counts()
         return self.filter(pk__in=[project.pk for project in measured if project.delay == "behind"])
 
     def with_blocked_task(self):
         """Open projects with at least one blocked task (or subtask)."""
-        blocked = Task.objects.filter(status=Task.Status.BLOCKED).values("project")
-        return self.filter(status__in=Project.ACTIVE_STATUSES, pk__in=blocked)
+        blocked = Task.objects.filter(status=Task.Status.BLOCKED, archived_at__isnull=True).values("project")
+        return self.not_archived().filter(status__in=Project.ACTIVE_STATUSES, pk__in=blocked)
 
     def visible_to(self, user):
         """The projects this person can see and open: all of them for admins;
@@ -147,6 +158,12 @@ class Project(models.Model):
     # Release 1.6: a task of this project needs a manager's approval before it is done (projects/status.py). Off by
     # default; db_default, like above, so an older version can still create projects after the migration.
     requires_approval = models.BooleanField(default=False, db_default=False)
+    # Release 1.6: archived instead of deleted (projects/archive.py). Empty: not archived. Nullable, so an older version
+    # of the app can still create projects after the migration (they aren't archived).
+    archived_at = models.DateTimeField(null=True, blank=True, editable=False, default=None, db_default=None)
+    archived_by = models.ForeignKey(  # becomes empty if that account is ever deleted
+        settings.AUTH_USER_MODEL, null=True, blank=True, editable=False, on_delete=models.SET_NULL, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -190,6 +207,11 @@ class Project(models.Model):
         """The address of this project's page."""
         return reverse("project_detail", args=[self.pk])
 
+    @property
+    def is_archived(self):
+        """Release 1.6: an archived project is read-only (projects/archive.py)."""
+        return self.archived_at is not None
+
     def co_manager_ids(self):
         """The people the manager gave the manager role to (Step 21). One database query per project object."""
         if "_co_manager_ids" not in self.__dict__:
@@ -208,7 +230,7 @@ class Project(models.Model):
 
     def can_change_budget(self, user):
         """Who changes the budget: admins and the project's manager (co-managers only see it)."""
-        return user.is_admin or user.pk == self.manager_id
+        return not self.is_archived and (user.is_admin or user.pk == self.manager_id)
 
     def can_approve(self, user):
         """Release 1.6: who approves a task awaiting approval, or sends it back: admins, the manager and the
@@ -217,18 +239,19 @@ class Project(models.Model):
 
     def can_change_approval(self, user):
         """Who switches "Approval before done" on or off: admins and the project's manager (like the budget)."""
-        return user.is_admin or user.pk == self.manager_id
+        return not self.is_archived and (user.is_admin or user.pk == self.manager_id)
 
     def can_edit(self, user):
         """Who may change this project, its tasks and its team: admins, the project's manager
         and the co-managers (team members the manager gave the manager role to).
-        This is the only place the rule is written, so it's easy to change later."""
-        return user.is_admin or user.pk == self.manager_id or self.is_co_manager(user)
+        This is the only place the rule is written, so it's easy to change later.
+        Release 1.6: nobody changes an archived project (projects/archive.py)."""
+        return not self.is_archived and (user.is_admin or user.pk == self.manager_id or self.is_co_manager(user))
 
     def can_give_manager_role(self, user):
         """Who may give the manager role to a team member, or take it away: admins and the project's
         own manager. A co-manager can't do it to others (they may only give up their own role)."""
-        return user.is_admin or user.pk == self.manager_id
+        return not self.is_archived and (user.is_admin or user.pk == self.manager_id)
 
     def can_manage_team(self, user):
         """Who may add people to the team and remove them: the same people who can edit the project."""
@@ -236,7 +259,7 @@ class Project(models.Model):
 
     def can_change_manager(self, user):
         """Who may choose the project's manager: admins only."""
-        return user.is_admin
+        return user.is_admin and not self.is_archived
 
     def members_besides_manager(self):
         """The team without its manager, by name. Uses the members fetched with prefetch_related("members")
@@ -265,8 +288,8 @@ class Project(models.Model):
         return added
 
     def open_tasks_of(self, user):
-        """This person's tasks in this project that aren't done yet."""
-        return self.tasks.filter(assignee=user).exclude(status=Task.Status.DONE)
+        """This person's tasks in this project that aren't done yet (release 1.6: not the archived ones)."""
+        return self.tasks.filter(assignee=user, archived_at__isnull=True).exclude(status=Task.Status.DONE)
 
     def clean(self):
         if self.start_date and self.end_date and self.end_date < self.start_date:
@@ -283,8 +306,8 @@ class Project(models.Model):
             # The weights were already added up by with_task_counts()
             total, done = self.weight_total, self.weight_done
         else:
-            weights = self.tasks.aggregate(total=Coalesce(Sum("weight"), 0),
-                                           done=Coalesce(Sum("weight", filter=Q(status=Task.Status.DONE)), 0))
+            weights = self.tasks.filter(archived_at__isnull=True).aggregate(  # (release 1.6: not the archived)
+                total=Coalesce(Sum("weight"), 0), done=Coalesce(Sum("weight", filter=Q(status=Task.Status.DONE)), 0))
             total, done = weights["total"], weights["done"]
         if total == 0:
             return 0
@@ -396,10 +419,21 @@ def late_tasks(today=None):
         When(status=Task.Status.AWAITING,
              then=Case(When(asked_in_time, then=Value(False)), default=Value(True), output_field=BooleanField())),
         default=Value(True), output_field=BooleanField())
-    return Q(due_date__lt=today or timezone.localdate()) & ~Q(status=Task.Status.DONE) & Q(still_late)
+    # Release 1.6: an archived task, or a task of an archived project, is never late
+    not_archived = Q(archived_at__isnull=True, project__archived_at__isnull=True)
+    return Q(due_date__lt=today or timezone.localdate()) & ~Q(status=Task.Status.DONE) & not_archived & Q(still_late)
 
 
 class TaskQuerySet(models.QuerySet):
+    def not_archived(self):
+        """Release 1.6: the tasks that aren't archived, of projects that aren't archived (the lists of work across
+        projects start from these: My tasks, the Dashboard, the reminder...)."""
+        return self.filter(archived_at__isnull=True, project__archived_at__isnull=True)
+
+    def archived(self):
+        """Archived on their own, or in an archived project."""
+        return self.filter(Q(archived_at__isnull=False) | Q(project__archived_at__isnull=False))
+
     def late(self, today=None):
         """The late tasks (late_tasks())."""
         return self.filter(late_tasks(today))
@@ -463,6 +497,11 @@ class Task(models.Model):
         "self", symmetrical=False, blank=True, related_name="blocking"
     )
     completed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # Release 1.6: archived instead of deleted (projects/archive.py), like the projects
+    archived_at = models.DateTimeField(null=True, blank=True, editable=False, default=None, db_default=None)
+    archived_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, editable=False, on_delete=models.SET_NULL, related_name="+"
+    )
     position = models.PositiveIntegerField(default=0)  # order on the Kanban board
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -487,9 +526,14 @@ class Task(models.Model):
         """The address of this task's page."""
         return reverse("task_detail", args=[self.pk])
 
+    @property
+    def is_archived(self):
+        """Release 1.6: archived on its own or with its project; then read-only (projects/archive.py)."""
+        return self.archived_at is not None or self.project.is_archived
+
     def can_edit(self, user):
-        """Who may create, edit and delete tasks: the people who can edit the project."""
-        return self.project.can_edit(user)
+        """Who may create, edit and delete tasks: the people who can edit the project (never an archived task)."""
+        return self.archived_at is None and self.project.can_edit(user)
 
     def people_on_task(self):
         """Release 1.6: (responsible, others) for the "People on this task" box. Responsible: the task's assignee
@@ -497,20 +541,26 @@ class Task(models.Model):
         task's assignee and the people of its sibling subtasks. Each once, active accounts only. They are all in
         the project's team, so whoever sees the task already sees them in the project."""
         responsible = self.assignee if self.assignee is not None and self.assignee.is_active else None
+        # (release 1.6: archived subtasks aren't shown, unless this task is archived too)
         if self.parent_id:
             group = [self.parent, *self.parent.subtasks.select_related("assignee")]
         else:
             group = list(self.subtasks.select_related("assignee"))
+        if self.archived_at is None:
+            group = [task for task in group if task.archived_at is None]
         others = active_people((task for task in group if task.pk != self.pk), leave_out=responsible)
         return responsible, others
 
     def can_contribute(self, user):
         """Who may comment on the task and add files: everyone who can see it, except an executive (release 1.2),
-        who reads everything and changes nothing."""
-        return not user.is_read_only
+        who reads everything and changes nothing. Release 1.6: nobody on an archived task."""
+        return not user.is_read_only and not self.is_archived
 
     def can_update_status(self, user):
-        """Who may change the status: the same people, plus the person the task is assigned to."""
+        """Who may change the status: the same people, plus the person the task is assigned to (never on an
+        archived task, release 1.6)."""
+        if self.is_archived:
+            return False
         return self.can_edit(user) or (self.assignee_id is not None and self.assignee_id == user.pk)
 
     def clean(self):
@@ -552,16 +602,18 @@ class Task(models.Model):
         awaiting approval past its due date asks the database (the history: when approval was asked)."""
         if "is_late" in self.__dict__:
             return self.is_late
+        if self.archived_at is not None:  # (release 1.6: never late; its project's is checked by the query below)
+            return False
         if self.due_date is None or self.status == self.Status.DONE or self.due_date >= timezone.localdate():
             return False
-        if self.status != self.Status.AWAITING or self.pk is None:
+        if (self.status != self.Status.AWAITING and not self.project.is_archived) or self.pk is None:
             return True
         return Task.objects.filter(pk=self.pk).late().exists()
 
     @property
     def waiting_for(self):
-        """The tasks this one waits for that aren't done yet."""
-        return [task for task in self.depends_on.all() if task.status != self.Status.DONE]
+        """The tasks this one waits for that aren't done yet. Release 1.6: an archived task is waited for no longer."""
+        return [task for task in self.depends_on.all() if task.status != self.Status.DONE and task.archived_at is None]
 
     def waits_for(self, other):
         """True if this task waits for `other`, directly or through a chain of other tasks."""
@@ -656,8 +708,9 @@ class Comment(models.Model):
         return None
 
     def can_delete(self, user):
-        """The author can delete a comment, and so can anyone who can edit the task."""
-        return self.author_id == user.pk or self.task.can_edit(user)
+        """The author can delete a comment, and so can anyone who can edit the task (release 1.6: never on an archived
+        task)."""
+        return not self.task.is_archived and (self.author_id == user.pk or self.task.can_edit(user))
 
 
 class Attachment(models.Model):
@@ -703,8 +756,9 @@ class Attachment(models.Model):
         return self.preview_type == PDF
 
     def can_delete(self, user):
-        """The person who uploaded a file can delete it, and so can anyone who can edit the task."""
-        return self.uploaded_by_id == user.pk or self.task.can_edit(user)
+        """The person who uploaded a file can delete it, and so can anyone who can edit the task (release 1.6: never
+        on an archived task)."""
+        return not self.task.is_archived and (self.uploaded_by_id == user.pk or self.task.can_edit(user))
 
 
 @receiver(post_delete, sender=Attachment)

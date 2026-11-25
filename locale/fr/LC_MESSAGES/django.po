@@ -3319,3 +3319,115 @@ msgstr "<bdi>%(actor)s</bdi> a renvoyé votre tâche « <bdi>%(task)s</bdi> » :
 #: templates/projects/project_detail.html
 msgid "A manager approves each task before it is done"
 msgstr "Un chef approuve chaque tâche avant qu'elle soit terminée"
+
+#: administration/views.py
+#, python-format
+msgid "%(project)s is archived: its team can't change."
+msgstr "%(project)s est archivé : son équipe ne peut pas changer."
+
+#: projects/activity.py
+msgid "archived the project"
+msgstr "a archivé le projet"
+
+#: projects/activity.py
+msgid "restored the project"
+msgstr "a restauré le projet"
+
+#: projects/activity.py
+msgid "archived the task"
+msgstr "a archivé la tâche"
+
+#: projects/activity.py
+msgid "restored the task"
+msgstr "a restauré la tâche"
+
+#: projects/admin.py
+msgid "Archived"
+msgstr "Archivé"
+
+#: projects/admin.py
+msgid "This project is archived: nothing can be added to it."
+msgstr "Ce projet est archivé : rien ne peut y être ajouté."
+
+#: projects/admin.py
+msgid "This task is archived: nothing can be added to it."
+msgstr "Cette tâche est archivée : rien ne peut y être ajouté."
+
+#: projects/archive.py
+msgid "This task's project is archived: restore the project first."
+msgstr "Le projet de cette tâche est archivé : restaurez d'abord le projet."
+
+#: projects/archive.py
+msgid "This subtask's main task is archived: restore the main task first."
+msgstr "La tâche principale de cette sous-tâche est archivée : restaurez d'abord la tâche principale."
+
+#: projects/archive.py
+msgid "Only admins and the project's manager can archive this project."
+msgstr "Seuls les administrateurs et le chef de projet peuvent archiver ce projet."
+
+#: projects/archive.py
+msgid "Only admins and the project's manager can restore this project."
+msgstr "Seuls les administrateurs et le chef de projet peuvent restaurer ce projet."
+
+#: projects/archive.py
+msgid "Only the project's manager and admins can archive this task."
+msgstr "Seuls le chef de projet et les administrateurs peuvent archiver cette tâche."
+
+#: projects/archive.py
+msgid "Only the project's manager and admins can restore this task."
+msgstr "Seuls le chef de projet et les administrateurs peuvent restaurer cette tâche."
+
+#: projects/views.py
+#, python-format
+msgid "Project \"%(name)s\" archived. It is read-only now; the project list shows it under \"Archived\"."
+msgstr "Projet « %(name)s » archivé. Il est en lecture seule ; la liste des projets le montre sous « Archivé »."
+
+#: projects/views.py
+#, python-format
+msgid "Project \"%(name)s\" restored."
+msgstr "Projet « %(name)s » restauré."
+
+#: projects/views.py
+#, python-format
+msgid "Task \"%(title)s\" archived. It is read-only now; the project's page lists it under \"Archived tasks\"."
+msgstr "Tâche « %(title)s » archivée. Elle est en lecture seule ; la page du projet la montre sous « Tâches archivées »."
+
+#: projects/views.py
+#, python-format
+msgid "Task \"%(title)s\" restored."
+msgstr "Tâche « %(title)s » restaurée."
+
+#: templates/includes/archived_banner.html
+msgid "Restore"
+msgstr "Restaurer"
+
+#: templates/includes/archived_banner.html
+#, python-format
+msgid "The project of this task was archived on %(date)s. The task is read-only."
+msgstr "Le projet de cette tâche a été archivé le %(date)s. La tâche est en lecture seule."
+
+#: templates/includes/archived_banner.html
+#, python-format
+msgid "Archived on %(date)s by %(person)s. Read-only: nothing can be changed."
+msgstr "Archivage le %(date)s par %(person)s. En lecture seule : rien ne peut être modifié."
+
+#: templates/projects/project_detail.html
+msgid "Archive this project? It becomes read-only and leaves the lists. It can be restored."
+msgstr "Archiver ce projet ? Il passe en lecture seule et quitte les listes. Il peut être restauré."
+
+#: templates/projects/project_detail.html
+msgid "Archive"
+msgstr "Archiver"
+
+#: templates/projects/project_detail.html
+msgid "Archived tasks"
+msgstr "Tâches archivées"
+
+#: templates/projects/project_detail.html
+#, python-format
+msgid "Archived on %(date)s by %(person)s"
+msgstr "Archivée le %(date)s par %(person)s"
+
+#: templates/projects/task_detail.html
+msgid "Archive this task (and its subtasks)? It becomes read-only and leaves the lists. It can be restored."
+msgstr "Archiver cette tâche (et ses sous-tâches) ? Elle passe en lecture seule et quitte les listes. Elle peut être restaurée."

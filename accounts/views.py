@@ -109,9 +109,10 @@ def person_detail(request, pk):
         "figures_limited": figures is not None and not scope.everything,
         "shared_projects": shared_projects,
         "person": person,
-        "managed_projects": projects.filter(manager=person),
-        "member_projects": projects.filter(memberships__user=person).exclude(manager=person),
-        "open_tasks": Task.objects.visible_to(request.user)
+        # (release 1.6: not the archived projects and tasks)
+        "managed_projects": projects.not_archived().filter(manager=person),
+        "member_projects": projects.not_archived().filter(memberships__user=person).exclude(manager=person),
+        "open_tasks": Task.objects.visible_to(request.user).not_archived()
         .filter(assignee=person)
         .exclude(status=Task.Status.DONE)
         .select_related("project")

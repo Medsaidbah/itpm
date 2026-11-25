@@ -113,7 +113,7 @@ def reminder_for(person, today):
 
 def _reminder_for(person, today):
     open_tasks = (
-        Task.objects.visible_to(person)  # never a task the person can't open
+        Task.objects.visible_to(person).not_archived()  # never a task the person can't open, nor an archived one
         .filter(project__status__in=Project.ACTIVE_STATUSES, due_date__isnull=False)
         .exclude(status=Task.Status.DONE)
         .select_related("project", "assignee")

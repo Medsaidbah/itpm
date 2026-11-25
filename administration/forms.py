@@ -159,7 +159,8 @@ class AddToProjectForm(BootstrapFormMixin, forms.Form):
         self.person = person
         field = self.fields["project"]
         field.queryset = (
-            Project.objects.exclude(manager=person).exclude(memberships__user=person).order_by("name")
+            Project.objects.not_archived()  # (release 1.6: an archived project's team doesn't change)
+            .exclude(manager=person).exclude(memberships__user=person).order_by("name")
         )
         # Two groups in the list: the projects that aren't finished, then the finished ones
         active = [(p.pk, p.name) for p in field.queryset if p.status in Project.ACTIVE_STATUSES]

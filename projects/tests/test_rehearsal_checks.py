@@ -133,6 +133,22 @@ class ApprovalCheckTests(RehearsalTestCase):
         self.assertIn("no-awaiting 1-rows", lines)
 
 
+class ArchiveCheckTests(RehearsalTestCase):
+    """Release 1.6: after migrating, nothing is archived (no project, task or history row)."""
+
+    def test_nothing_archived(self):
+        from projects.archive import archive_task
+
+        self.assertIn("archived-none ok", self.run_check("defaults").splitlines())
+        archive_task(Task.objects.get(pk=self.task.pk), by=self.omar)
+        self.assertIn("archived-none 2-rows", self.run_check("defaults").splitlines())  # the task and its version
+
+    def test_the_archived_filter_page_is_opened(self):
+        output = self.run_check("pages")
+        self.assertIn("admin projects-archived 200", output)
+        self.assertIn("executive projects-archived 200", output)
+
+
 class ProgressCheckTests(RehearsalTestCase):
     """Release 1.4: every project's progress and expected progress, the same before and after migrating."""
 

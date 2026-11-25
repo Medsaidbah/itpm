@@ -17,20 +17,30 @@
   when approval was asked (for the "done on time" figures). Until then it is an open task; it counts as late only if
   approval was asked after its due date, everywhere the app shows late tasks. The daily reminder no longer lists a
   person's own tasks awaiting approval.
+- **Archiving.** A project can be archived (by admins and its manager) and a task (by the project's manager,
+  co-managers and admins), and restored later. An archived item is read-only and leaves the lists, the board, My
+  tasks, the Dashboard, the figures and the reminder; the people who saw it still open it (the project list's new
+  "Archived" filter, the "Archived tasks" section of the project's page, links, the Activity), with a banner and a
+  "Restore" button for those who may. Archiving a task also archives its subtasks; restoring brings them back. Its
+  status stays as it was. Done work in archived items still counts in each person's figures.
 
 ### What MTNIMA needs to know
 
 - **No new settings.** `docker.env` stays exactly as it is.
-- **One database migration, `projects/0013`.** It applies by itself when the new version starts. It adds one column
-  to the projects and to their history (`requires_approval`, false for every existing project, so approval is off
-  everywhere). The new task status and the new notification kinds only add choices: no SQL, no data changed. Nothing
-  is deleted, renamed or rewritten. From 1.4.0 or earlier, the migrations listed under 1.5.0 come first.
+- **Two database migrations, `projects/0013` then `projects/0014`.** They apply by themselves when the new version
+  starts. Nothing is deleted, renamed or rewritten. From 1.4.0 or earlier, the migrations listed under 1.5.0 come first.
+  - `projects/0013` adds one column to the projects and to their history (`requires_approval`, false for every
+    existing project, so approval is off everywhere). The new task status and the new notification kinds only add
+    choices: no SQL, no data changed.
+  - `projects/0014` adds two columns to the projects, the tasks and their history (`archived_at`, `archived_by`),
+    empty everywhere: nothing is archived.
 - **How to update:** back up the database and the `itpm_media` volume first, keep the 1.5.0 image, then start the new
   image with the same `docker.env` and volumes.
 - **Going back to 1.5.0** works on the same database (it ignores the new column, and the database fills in "off" when
   1.5.0 creates a project), but first settle every task awaiting approval (approve it or send it back): 1.5.0 doesn't
   know that status, and the board and the printed report of its project would fail to open. Approval notifications
-  made meanwhile would read there as task assignments.
+  made meanwhile would read there as task assignments. Archived projects and tasks reappear in 1.5.0 as ordinary,
+  editable ones (1.5.0 ignores the new columns); restoring them first avoids surprises.
 
 ## 1.5.0 (2026-11-24)
 

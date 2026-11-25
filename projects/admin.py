@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib import admin
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.forms.models import BaseInlineFormSet
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -8,9 +8,33 @@ from simple_history.admin import SimpleHistoryAdmin
 
 from accounts.models import User, people_who_can_work
 
+from .archive import keep_archive_state
 from .blocking import BlockingReasonForm
 from .status import change_status, take_new_status
 from .models import Attachment, Comment, Project, ProjectMember, Task
+
+
+class ArchivedReadOnlyMixin:
+    """Release 1.6: an archived project or task (projects/archive.py) is read-only in the admin panel too: its page
+    shows, but can't be saved, and its "Revert" is refused. Read from the database: an old version (Revert) may say
+    otherwise."""
+
+    def has_change_permission(self, request, obj=None):
+        if obj is not None and obj.pk is not None and self.archived_now(obj):
+            return False
+        return super().has_change_permission(request, obj)
+
+    def history_form_view(self, request, object_id, version_id, extra_context=None):
+        # simple_history lets anyone who may view the page send its Revert form: refused for an archived item
+        if request.method == "POST":
+            current = self.model.objects.filter(pk=object_id).first()
+            if current is not None and not self.has_change_permission(request, current):
+                raise PermissionDenied
+        return super().history_form_view(request, object_id, version_id, extra_context)
+
+    @admin.display(boolean=True, description=gettext_lazy("Archived"))
+    def archived(self, obj):
+        return obj.is_archived
 
 
 class NoExecutivesMixin:
@@ -38,6 +62,10 @@ class TaskInline(NoExecutivesMixin, admin.TabularInline):
     extra = 0
     fields = ["title", "status", "blocked_reason", "blocked_expected_end", "assignee", "start_date", "due_date"]
     show_change_link = True
+
+    def get_queryset(self, request):
+        # Release 1.6: not the archived tasks (read-only, on their own page)
+        return super().get_queryset(request).filter(archived_at__isnull=True)
 
     def get_formset(self, request, obj=None, **kwargs):
         # Release 1.6: the approval rules (projects/approval.py) need the person saving, to show their reason next
@@ -91,10 +119,13 @@ class ProjectMemberInline(NoExecutivesMixin, admin.TabularInline):
 
 
 @admin.register(Project)
-class ProjectAdmin(NoExecutivesMixin, SimpleHistoryAdmin):
+class ProjectAdmin(ArchivedReadOnlyMixin, NoExecutivesMixin, SimpleHistoryAdmin):
     list_display = [
-        "name", "status", "priority", "manager", "start_date", "end_date", "progress_display",
+        "name", "status", "priority", "manager", "start_date", "end_date", "progress_display", "archived",
     ]
+
+    def archived_now(self, obj):
+        return Project.objects.filter(pk=obj.pk, archived_at__isnull=False).exists()
     list_filter = ["status", "priority", "manager"]
     search_fields = ["name", "description"]
     inlines = [ProjectMemberInline, TaskInline]
@@ -107,6 +138,7 @@ class ProjectAdmin(NoExecutivesMixin, SimpleHistoryAdmin):
         # A new manager: saving keeps the previous one in the team, remembered as added by
         # this admin (see Project.save). This also works for "Revert" on the History page.
         obj.saved_by = request.user
+        keep_archive_state(obj)  # (release 1.6: an old version never archives or restores the project)
         super().save_model(request, obj, form, change)
 
     def save_formset(self, request, form, formset, change):
@@ -137,6 +169,12 @@ class ProjectAdmin(NoExecutivesMixin, SimpleHistoryAdmin):
 class TaskAdminForm(BlockingReasonForm):
     def clean(self):
         cleaned_data = super().clean()
+        # Release 1.6: nothing is added to an archived project or main task (projects/archive.py)
+        project, parent = cleaned_data.get("project"), cleaned_data.get("parent")
+        if project is not None and project.is_archived:
+            self.add_error("project", _("This project is archived: nothing can be added to it."))
+        if parent is not None and parent.is_archived:
+            self.add_error("parent", _("This task is archived: nothing can be added to it."))
         # Like the task form of the app: a task only waits for tasks of its own project.
         # A link to another project would show that task's title to people outside its project.
         project = cleaned_data.get("project")
@@ -162,10 +200,13 @@ class AttachmentInline(admin.TabularInline):
 
 
 @admin.register(Task)
-class TaskAdmin(NoExecutivesMixin, SimpleHistoryAdmin):
+class TaskAdmin(ArchivedReadOnlyMixin, NoExecutivesMixin, SimpleHistoryAdmin):
     list_display = [
-        "title", "project", "status", "priority", "assignee", "due_date", "is_milestone", "overdue",
+        "title", "project", "status", "priority", "assignee", "due_date", "is_milestone", "overdue", "archived",
     ]
+
+    def archived_now(self, obj):
+        return Task.objects.filter(pk=obj.pk).archived().exists()
     list_filter = ["project", "status", "priority", "assignee", "is_milestone"]
     search_fields = ["title", "description"]
     filter_horizontal = ["depends_on"]
@@ -198,7 +239,8 @@ class TaskAdmin(NoExecutivesMixin, SimpleHistoryAdmin):
         # saves the task, with the reason it was just blocked as a comment by this admin, and this admin in the
         # history (what SimpleHistoryAdmin.save_model did). Given to someone outside the team, the task puts that
         # person in the team, remembered as added by this admin (see Task.save). No "unblocked" notification from
-        # here (as before).
+        # here (as before). Release 1.6: an old version never archives or restores the task.
+        keep_archive_state(obj)
         change_status(obj, take_new_status(obj), by=request.user, reason=form.blocking_reason or "",
                       expected_end=form.blocking_expected_end)
 

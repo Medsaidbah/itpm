@@ -18,6 +18,18 @@ from django.views.decorators.http import require_POST
 
 from .activity import get_events
 from .approval import SENT_BACK_FIELD, awaiting_since
+from .archive import (
+    ArchiveRefused,
+    archive_project,
+    archive_task,
+    can_archive_project,
+    can_archive_task,
+    can_restore_project,
+    can_restore_task,
+    restore_problem,
+    restore_project,
+    restore_task,
+)
 from .blocking import EXPECTED_END_FIELD, REASON_FIELD
 from .emails import email_new_assignee
 from .forms import (
@@ -61,14 +73,14 @@ def home(request):
     # Open tasks assigned to the person who is logged in,
     # leaving out projects that are completed or cancelled
     my_open_tasks = (
-        visible_tasks(request)
+        visible_tasks(request).not_archived()  # (release 1.6: never an archived task)
         .filter(assignee=request.user, project__status__in=Project.ACTIVE_STATUSES)
         .exclude(status=Task.Status.DONE)
         .select_related("project")
     )
 
     context = {
-        "active_projects": visible_projects(request).filter(status__in=Project.ACTIVE_STATUSES).count(),
+        "active_projects": visible_projects(request).not_archived().filter(status__in=Project.ACTIVE_STATUSES).count(),
         "open_tasks": my_open_tasks.count(),
         "overdue_tasks": my_open_tasks.late().count(),  # the one late rule (models.late_tasks)
         # The next 5 tasks by due date; tasks without a date come last
@@ -83,8 +95,8 @@ def project_cards(request):
     """The home page's "Projects at a glance": how many projects the person can see in each status, and how
     many are late, behind schedule or have a blocked task. Each card links to the project list showing exactly
     those projects (the same filters as filter_projects). Cancelled projects are never counted.
-    The number of queries doesn't depend on the number of projects."""
-    projects = visible_projects(request)
+    The number of queries doesn't depend on the number of projects. Archived projects aren't counted (release 1.6)."""
+    projects = visible_projects(request).not_archived()
     shown = [Project.Status.PLANNED, Project.Status.IN_PROGRESS, Project.Status.ON_HOLD, Project.Status.COMPLETED]
     per_status = dict(
         projects.filter(status__in=shown).values_list("status").annotate(count=Count("id")).order_by()
@@ -109,9 +121,14 @@ def filter_projects(request):
     projects = visible_projects(request)
 
     # ?status=... in the address: "active" (the default), "all", one status, or one of the projects that
-    # need attention: "late", "behind" (behind schedule) or "blocked" (the home page's cards link to these)
+    # need attention: "late", "behind" (behind schedule) or "blocked" (the home page's cards link to these).
+    # Release 1.6: "archived" shows the archived projects, and only them; every other choice leaves them out.
     status = request.GET.get("status", "active")
-    if status == "all":
+    if status == "archived":
+        projects = projects.archived()
+    else:
+        projects = projects.not_archived()
+    if status in ("all", "archived"):
         pass
     elif status in Project.Status.values:
         projects = projects.filter(status=status)
@@ -170,7 +187,7 @@ def project_detail(request, pk):
     # Main tasks only; each one brings along its subtasks and the tasks it waits for.
     # Sorted by due date: the order people choose by dragging only applies on the board.
     tasks = (
-        project.tasks.filter(parent__isnull=True)
+        project.tasks.filter(parent__isnull=True, archived_at__isnull=True)  # (release 1.6: not the archived ones)
         .select_related("assignee")
         .with_lateness()  # the late ones in red (release 1.6: models.late_tasks), in the same query
         .order_by("due_date", "id")
@@ -178,16 +195,21 @@ def project_detail(request, pk):
             "depends_on",
             Prefetch(
                 "subtasks",
-                queryset=Task.objects.select_related("assignee").with_lateness()
+                queryset=Task.objects.filter(archived_at__isnull=True).select_related("assignee").with_lateness()
                 .prefetch_related("depends_on")
                 .order_by("due_date", "id"),
             ),
         )
     )
+    # Release 1.6: the tasks archived on their own, at the bottom of the page, read-only, each with "Restore"
+    archived_tasks = list(project.tasks.filter(archived_at__isnull=False).select_related("archived_by", "parent")
+                          .order_by("-archived_at", "id"))
+    for task in archived_tasks:
+        task.restorable = can_restore_task(task, request.user)
     # The team, with each person's open tasks in this project (counted in one query)
     team = project.team()
     open_tasks = dict(
-        project.tasks.exclude(status=Task.Status.DONE)
+        project.tasks.filter(archived_at__isnull=True).exclude(status=Task.Status.DONE)
         .values_list("assignee")
         .annotate(count=Count("id"))
         .order_by()
@@ -204,6 +226,9 @@ def project_detail(request, pk):
     context = {
         "project": project,
         "tasks": tasks,
+        "archived_tasks": archived_tasks,
+        "can_archive": can_archive_project(project, request.user),
+        "restore_url": reverse("project_restore", args=[project.pk]) if can_restore_project(project, request.user) else "",
         "team": team,
         "can_manage_team": can_manage_team,
         "can_give_manager_role": project.can_give_manager_role(request.user),
@@ -378,7 +403,8 @@ def team_manager(request, pk, user_pk):
     person = membership.user
     make_manager = request.POST.get("manager") == "1"
 
-    giving_up_own_role = not make_manager and person.pk == request.user.pk and project.is_co_manager(person)
+    giving_up_own_role = (not make_manager and person.pk == request.user.pk and project.is_co_manager(person)
+                          and not project.is_archived)  # (release 1.6: an archived project's team doesn't change)
     if not (project.can_give_manager_role(request.user) or giving_up_own_role):
         raise PermissionDenied(_("Only the project's manager and admins can give the manager role."))
     if person.pk == project.manager_id:
@@ -451,7 +477,9 @@ def task_detail(request, pk):
 
     context = {
         "task": task,
-        "subtasks": task.subtasks.select_related("assignee").with_lateness()
+        # Release 1.6: an archived subtask is only listed on an archived main task's page
+        "subtasks": (task.subtasks if task.archived_at else task.subtasks.filter(archived_at__isnull=True))
+        .select_related("assignee").with_lateness()
         .prefetch_related("depends_on")
         .order_by("due_date", "id"),
         "depends_on": task.depends_on.select_related("assignee"),
@@ -460,6 +488,10 @@ def task_detail(request, pk):
         "status_buttons": status_buttons(task, request.user),
         "awaiting_since": awaiting_since(task) if task.status == Task.Status.AWAITING else None,
         "can_approve": task.project.can_approve(request.user),
+        # Release 1.6: archiving (projects/archive.py)
+        "can_archive": can_archive_task(task, request.user),
+        "restore_url": reverse("task_restore", args=[task.pk]) if can_restore_task(task, request.user) else "",
+        "restore_problem": restore_problem(task) if task.archived_at else None,
         "can_edit": task.can_edit(request.user),
         "can_update_status": task.can_update_status(request.user),
         "can_contribute": task.can_contribute(request.user),
@@ -590,6 +622,63 @@ def task_status(request, pk):
     return redirect(task)
 
 
+# ---------- Archiving (release 1.6, projects/archive.py) ----------
+
+
+@login_required
+@require_POST
+def project_archive(request, pk):
+    project = get_object_or_404(visible_projects(request), pk=pk)
+    try:
+        archive_project(project, by=request.user)
+    except ArchiveRefused as refused:
+        raise PermissionDenied(refused.message)
+    messages.success(request, _('Project "%(name)s" archived. It is read-only now; the project list shows it under '
+                                '"Archived".') % {"name": project.name})
+    return redirect(project)
+
+
+@login_required
+@require_POST
+def project_restore(request, pk):
+    project = get_object_or_404(visible_projects(request), pk=pk)
+    try:
+        restore_project(project, by=request.user)
+    except ArchiveRefused as refused:
+        raise PermissionDenied(refused.message)
+    messages.success(request, _('Project "%(name)s" restored.') % {"name": project.name})
+    return redirect(project)
+
+
+@login_required
+@require_POST
+def task_archive(request, pk):
+    task = get_object_or_404(visible_tasks(request).select_related("project"), pk=pk)
+    try:
+        archive_task(task, by=request.user)
+    except ArchiveRefused as refused:
+        raise PermissionDenied(refused.message)
+    messages.success(request, _('Task "%(title)s" archived. It is read-only now; the project\'s page lists it under '
+                                '"Archived tasks".') % {"title": task.title})
+    return redirect(task)
+
+
+@login_required
+@require_POST
+def task_restore(request, pk):
+    task = get_object_or_404(visible_tasks(request).select_related("project", "parent"), pk=pk)
+    problem = restore_problem(task) if task.archived_at else None
+    if problem:
+        messages.error(request, problem)  # nothing is changed
+        return redirect(task)
+    try:
+        restore_task(task, by=request.user)
+    except ArchiveRefused as refused:
+        raise PermissionDenied(refused.message)
+    messages.success(request, _('Task "%(title)s" restored.') % {"title": task.title})
+    return redirect(task)
+
+
 @login_required
 def task_delete(request, pk):
     """Shows a confirmation page first; the task is only deleted when that page is sent."""
@@ -717,9 +806,11 @@ def project_board(request, pk):
     project = get_object_or_404(visible_projects(request), pk=pk)
     # Cards keep the order people chose by dragging ("position"), then their due date
     # The subtasks and their people come with the cards in one more query (release 1.6), not one query per card
-    tasks = project.tasks.select_related("assignee", "parent", "project").with_lateness().prefetch_related(
-        "depends_on", Prefetch("subtasks", queryset=Task.objects.select_related("assignee"))
-    )
+    # (release 1.6: not the archived tasks; nobody moves the cards of an archived project)
+    tasks = project.tasks.filter(archived_at__isnull=True).select_related("assignee", "parent", "project") \
+        .with_lateness().prefetch_related(
+            "depends_on", Prefetch("subtasks", queryset=Task.objects.filter(archived_at__isnull=True)
+                                   .select_related("assignee")))
     cards_by_status = {status: [] for status in Task.Status.values}
     approver = project.can_approve(request.user)
     for task in tasks:
@@ -766,15 +857,16 @@ def task_move(request, pk):
     # Save each card's place in the column (0 = top). Only cards of this project and column count.
     order = [int(task_id) for task_id in request.POST.getlist("order") if task_id.isdigit()]
     places = {task_id: place for place, task_id in enumerate(order)}
-    cards = list(Task.objects.filter(project=task.project, status=new_status, pk__in=places))
+    cards = list(Task.objects.filter(project=task.project, status=new_status, pk__in=places, archived_at__isnull=True))
     for card in cards:
         card.position = places[card.pk]
     Task.objects.bulk_update(cards, ["position"])  # the order isn't recorded in the history
 
     # Tell the board which cards are late or waiting now, so it can update their look
-    project_tasks = Task.objects.filter(project=task.project).order_by()
+    project_tasks = Task.objects.filter(project=task.project, archived_at__isnull=True).order_by()
     late = project_tasks.late()  # the one late rule (models.late_tasks)
-    waiting = project_tasks.filter(depends_on__in=Task.objects.exclude(status=Task.Status.DONE))
+    waiting = project_tasks.filter(
+        depends_on__in=Task.objects.exclude(status=Task.Status.DONE).filter(archived_at__isnull=True))
     return JsonResponse({
         "overdue_ids": list(late.values_list("pk", flat=True)),
         "waiting_ids": list(waiting.values_list("pk", flat=True).distinct()),
@@ -808,7 +900,8 @@ def gantt_words():
 def project_gantt(request, pk):
     """The project's tasks as bars on a timeline, from their start date to their due date."""
     project = get_object_or_404(visible_projects(request), pk=pk)
-    tasks = list(project.tasks.select_related("assignee").prefetch_related("depends_on"))
+    tasks = list(project.tasks.filter(archived_at__isnull=True).select_related("assignee")  # (release 1.6)
+                 .prefetch_related("depends_on"))
 
     # A task needs at least one date to be drawn; the others are listed under the chart
     dated = [task for task in tasks if task.start_date or task.due_date]
@@ -893,7 +986,7 @@ def my_tasks(request):
     """Everything assigned to the person who is logged in, sorted by when it's due."""
     today = timezone.localdate()
     open_tasks = (
-        visible_tasks(request)
+        visible_tasks(request).not_archived()  # (release 1.6)
         .filter(assignee=request.user, project__status__in=Project.ACTIVE_STATUSES)
         .exclude(status=Task.Status.DONE)
         .select_related("project", "parent")
@@ -919,7 +1012,7 @@ def my_tasks(request):
             sections["later"].append(task)
 
     recently_done = (
-        visible_tasks(request).filter(
+        visible_tasks(request).not_archived().filter(
             assignee=request.user,
             status=Task.Status.DONE,
             completed_at__gte=timezone.now() - timedelta(days=14),
@@ -948,8 +1041,8 @@ def dashboard(request):
     """The big picture: numbers, workload, and what needs attention.
     Admins see all the projects; everyone else sees the projects they are part of."""
     today = timezone.localdate()
-    projects = visible_projects(request)
-    tasks = visible_tasks(request)
+    projects = visible_projects(request).not_archived()  # (release 1.6: nothing archived on the Dashboard)
+    tasks = visible_tasks(request).not_archived()
     active_projects = projects.filter(status__in=Project.ACTIVE_STATUSES)
     open_tasks = tasks.filter(project__status__in=Project.ACTIVE_STATUSES).exclude(status=Task.Status.DONE)
     overdue_tasks = open_tasks.late()  # the one late rule (models.late_tasks)

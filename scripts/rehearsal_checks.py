@@ -83,8 +83,9 @@ def defaults():
     """Right after the migrations: what the new columns and tables must hold for the old data. One line per check
     that applies to this branch: "projects-defaults ok" (release 1.3: every project and history row "not specified",
     without partner or budget), "taskblocks-empty ok" (release 1.5: no block record was made from old data),
-    "approval-off ok" (release 1.6: no project and no history row asks for approval) and "no-awaiting ok" (no task
-    or history row is "awaiting approval": the migration changed no status)."""
+    "approval-off ok" (release 1.6: no project and no history row asks for approval), "no-awaiting ok" (no task
+    or history row is "awaiting approval": the migration changed no status) and "archived-none ok" (release 1.6: no
+    project, task or history row is archived)."""
     with connection.cursor() as cursor:
         tables = set(connection.introspection.table_names())
         project_columns = {c.name for c in connection.introspection.get_table_description(cursor, "projects_project")}
@@ -110,6 +111,12 @@ def defaults():
                 cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE status = 'awaiting_approval'")
                 waiting += cursor.fetchone()[0]
             print("no-awaiting", "ok" if waiting == 0 else f"{waiting}-rows")
+        if "archived_at" in project_columns:
+            archived = 0
+            for table in ("projects_project", "projects_historicalproject", "projects_task", "projects_historicaltask"):
+                cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE archived_at IS NOT NULL OR archived_by_id IS NOT NULL")
+                archived += cursor.fetchone()[0]
+            print("archived-none", "ok" if archived == 0 else f"{archived}-rows")
 
 
 def describe(response):
@@ -152,6 +159,7 @@ def pages():
         project = Project.objects.visible_to(person).order_by("pk").first()
         task = Task.objects.visible_to(person).order_by("pk").first()
         addresses = [("home", "/"), ("my-tasks", "/my-tasks/"), ("projects", "/projects/?status=all"),
+                     ("projects-archived", "/projects/?status=archived"),  # release 1.6 (empty after migrating)
                      ("dashboard", "/dashboard/"), ("activity", "/activity/"), ("notifications", "/notifications/"),
                      ("own-page", f"/people/{person.pk}/"), ("profile", "/profile/")]
         if project:
@@ -204,6 +212,7 @@ def executive_pages():
         task = Task.objects.order_by("pk").first()
         other = User.objects.filter(is_active=True).exclude(pk=executive.pk).order_by("pk").first()
         reads = [("home", "/"), ("my-tasks", "/my-tasks/"), ("projects", "/projects/?status=all"),
+                 ("projects-archived", "/projects/?status=archived"),
                  ("dashboard", "/dashboard/"), ("activity", "/activity/"), ("notifications", "/notifications/"),
                  ("own-page", f"/people/{executive.pk}/"), ("profile", "/profile/"),
                  ("people-overview", "/people/overview/"), ("projects-excel", "/projects/export.xlsx")]

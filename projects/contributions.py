@@ -102,7 +102,9 @@ def figures_for(people_ids, scope=EVERYTHING):
     # Tasks: one query for the done, open, overdue and on-time counts
     done = Q(status=Task.Status.DONE)
     done_long = done & Q(completed_at__gte=long_start)
-    is_open = ~done & Q(project__status__in=Project.ACTIVE_STATUSES)
+    # Release 1.6: an archived task isn't open work any more (its done work still counts)
+    is_open = (~done & Q(project__status__in=Project.ACTIVE_STATUSES)
+               & Q(archived_at__isnull=True, project__archived_at__isnull=True))
     timed = done_long & Q(due_date__isnull=False)
     tasks = scope.limit(Task.objects.filter(assignee__in=people_ids), "project")
     for row in tasks.values("assignee").annotate(

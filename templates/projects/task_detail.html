@@ -13,6 +13,12 @@
   {% endif %}
 </div>
 
+{% if task.archived_at %}
+{% include "includes/archived_banner.html" with item=task restore_url=restore_url problem=restore_problem %}
+{% elif task.project.is_archived %}
+{% include "includes/archived_banner.html" with item=task project_archived=True %}
+{% endif %}
+
 {# Title, badges and buttons #}
 <div class="d-flex flex-wrap align-items-start gap-2 mb-4">
   <div class="me-auto">
@@ -26,6 +32,15 @@
   </div>
   {# Everything that happened to this task, on the Activity page #}
   <a href="{% url 'activity' %}?task={{ task.pk }}" class="btn"><i class="ti ti-history me-2"></i>{% translate "History" %}</a>
+  {% if can_archive %}
+  {# Release 1.6: archiving instead of deleting (a main task takes its subtasks with it) #}
+  <form method="post" action="{% url 'task_archive' task.pk %}"
+        data-confirm="{% translate 'Archive this task (and its subtasks)? It becomes read-only and leaves the lists. It can be restored.' %}"
+        onsubmit="return confirm(this.dataset.confirm);">
+    {% csrf_token %}
+    <button type="submit" class="btn"><i class="ti ti-archive me-2"></i>{% translate "Archive" %}</button>
+  </form>
+  {% endif %}
   {% if can_edit %}
   <a href="{% url 'task_delete' task.pk %}" class="btn btn-outline-danger"><i class="ti ti-trash me-2"></i>{% translate "Delete" %}</a>
   <a href="{% url 'task_edit' task.pk %}" class="btn btn-primary"><i class="ti ti-pencil me-2"></i>{% translate "Edit" %}</a>
@@ -227,6 +242,7 @@
         {% for other in depends_on %}
         <a href="{{ other.get_absolute_url }}" class="list-group-item list-group-item-action d-flex align-items-center gap-2">
           <span class="me-auto"><bdi>{{ other }}</bdi></span>
+          {% if other.archived_at %}<span class="badge bg-secondary-lt">{% translate "Archived" %}</span>{% endif %}
           <span class="badge bg-{{ other.status_color }}-lt">{{ other.get_status_display }}</span>
         </a>
         {% endfor %}
@@ -249,6 +265,7 @@
         {% for other in needed_by %}
         <a href="{{ other.get_absolute_url }}" class="list-group-item list-group-item-action d-flex align-items-center gap-2">
           <span class="me-auto"><bdi>{{ other }}</bdi></span>
+          {% if other.archived_at %}<span class="badge bg-secondary-lt">{% translate "Archived" %}</span>{% endif %}
           <span class="badge bg-{{ other.status_color }}-lt">{{ other.get_status_display }}</span>
         </a>
         {% endfor %}

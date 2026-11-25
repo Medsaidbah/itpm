@@ -22,6 +22,7 @@ from openpyxl import load_workbook
 
 from accounts.models import Feedback, User
 from accounts.pictures import make_profile_picture
+from projects.archive import archive_project, archive_task
 from projects.emails import reminder_for
 from projects.models import Attachment, Comment, Notification, Project, Task
 
@@ -100,6 +101,13 @@ class EveryAddressMixin:
         self.feedback = Feedback.objects.create(author=self.sara, rating=4, message="Nice")
         self.sara.picture = make_profile_picture(picture_file())
         self.sara.save()
+        # Release 1.6: an archived task of the project, and an archived project with the same team, to restore
+        self.old_task = Task.objects.create(project=self.project, title="Old cabling", assignee=self.sara)
+        archive_task(self.old_task, by=self.omar)
+        self.old_project = Project.objects.create(name="Old network", manager=self.omar)
+        self.old_project.add_to_team(self.sara)
+        self.old_project.add_to_team(self.lina)
+        archive_project(self.old_project, by=self.omar)
 
     def rules(self):
         """(name of the address, method, address, data sent,
@@ -133,6 +141,15 @@ class EveryAddressMixin:
             ("task_status", "post", f"/tasks/{t}/status/", {"status": "in_progress"},
              (MOVED, MOVED, MOVED, FORBIDDEN, HIDDEN, FORBIDDEN)),
             ("task_delete", "get", f"/tasks/{t}/delete/", None, (OK, OK, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
+            # Release 1.6: a task is archived and restored by the project's editors; a project by admins and its
+            # main manager (projects/archive.py)
+            ("task_archive", "post", f"/tasks/{t}/archive/", None, (MOVED, MOVED, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
+            ("task_restore", "post", f"/tasks/{self.old_task.pk}/restore/", None,
+             (MOVED, MOVED, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
+            ("project_archive", "post", f"/projects/{p}/archive/", None,
+             (MOVED, MOVED, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
+            ("project_restore", "post", f"/projects/{self.old_project.pk}/restore/", None,
+             (MOVED, MOVED, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),
             ("task_move", "post", f"/tasks/{t}/move/", {"status": "in_progress", "order": [t]},
              (OK, OK, OK, FORBIDDEN, HIDDEN, FORBIDDEN)),
             ("task_dates", "post", f"/tasks/{t}/dates/", dates, (OK, OK, FORBIDDEN, FORBIDDEN, HIDDEN, FORBIDDEN)),

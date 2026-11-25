@@ -51,7 +51,8 @@ def tell_unblocked(request, finished, warn=True):
     for, can start now. Tell the person it is assigned to, in the bell and by email. Nothing for tasks
     that are done already, tasks nobody has, the person who just finished it, or deactivated accounts.
     warn=False: no warning on the next page if an email fails (for the board's drag and drop)."""
-    for task in finished.blocking.select_related("assignee", "project"):
+    # (release 1.6: nothing for an archived task, or a task of an archived project)
+    for task in finished.blocking.not_archived().select_related("assignee", "project"):
         person = task.assignee
         if person is None or not person.is_active or person.pk == request.user.pk:
             continue

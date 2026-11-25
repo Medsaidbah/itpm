@@ -15,6 +15,7 @@
     <select name="status" class="form-select" aria-label="{% translate 'Show' %}" onchange="this.form.submit()">
       <option value="all" {% if status == "all" %}selected{% endif %}>{% translate "All projects" %}</option>
       <option value="active" {% if status == "active" %}selected{% endif %}>{% translate "Active projects" %}</option>
+      <option value="archived" {% if status == "archived" %}selected{% endif %}>{% translate "Archived" %}</option>
       {% for value, label in status_choices %}
       <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
       {% endfor %}

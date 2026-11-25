@@ -188,7 +188,7 @@ def why_not_executive(person):
     reasons = []
     managed = Project.objects.filter(manager=person).count()
     co_managed = ProjectMember.objects.filter(user=person, is_manager=True).count()
-    open_tasks = Task.objects.filter(assignee=person).exclude(status=Task.Status.DONE).count()
+    open_tasks = Task.objects.filter(assignee=person).not_archived().exclude(status=Task.Status.DONE).count()
     if managed:
         reasons.append(gettext("they manage %(count)s project(s)") % {"count": managed})
     if co_managed:

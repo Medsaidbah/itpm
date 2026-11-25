@@ -62,9 +62,10 @@ def schedule_of(project):
         total, dated = project.task_total, project.task_dated
         total_weight, due_weight = project.weight_total, project.weight_due
     else:
-        total = project.tasks.count()
-        dated = project.tasks.filter(due_date__isnull=False).count()
-        weights = project.tasks.aggregate(total=Coalesce(Sum("weight"), 0),
+        tasks = project.tasks.filter(archived_at__isnull=True)  # (release 1.6: not the archived tasks)
+        total = tasks.count()
+        dated = tasks.filter(due_date__isnull=False).count()
+        weights = tasks.aggregate(total=Coalesce(Sum("weight"), 0),
                                           due=Coalesce(Sum("weight", filter=Q(due_date__lt=today)), 0))
         total_weight, due_weight = weights["total"], weights["due"]
     if total == 0:

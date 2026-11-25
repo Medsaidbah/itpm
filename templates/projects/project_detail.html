@@ -8,6 +8,9 @@
 <div class="mb-3">
   <a href="{% url 'project_list' %}" class="text-secondary"><i class="ti ti-arrow-left me-1"></i>{% translate "All projects" %}</a>
 </div>
+{% if project.is_archived %}
+{% include "includes/archived_banner.html" with item=project restore_url=restore_url %}
+{% endif %}
 
 {# Title, badges and buttons #}
 <div class="d-flex flex-wrap align-items-start gap-2 mb-4">
@@ -30,6 +33,15 @@
       <a class="dropdown-item" href="{% url 'project_tasks_excel' project.pk %}"><i class="ti ti-file-spreadsheet me-2"></i>{% translate "Tasks to Excel" %}</a>
     </div>
   </div>
+  {% if can_archive %}
+  {# Release 1.6: archiving instead of deleting; restoring brings everything back #}
+  <form method="post" action="{% url 'project_archive' project.pk %}"
+        data-confirm="{% translate 'Archive this project? It becomes read-only and leaves the lists. It can be restored.' %}"
+        onsubmit="return confirm(this.dataset.confirm);">
+    {% csrf_token %}
+    <button type="submit" class="btn"><i class="ti ti-archive me-2"></i>{% translate "Archive" %}</button>
+  </form>
+  {% endif %}
   {% if can_edit %}
   <a href="{% url 'project_edit' project.pk %}" class="btn btn-primary"><i class="ti ti-pencil me-2"></i>{% translate "Edit" %}</a>
   {% endif %}
@@ -198,6 +210,33 @@
   <div class="card-body text-secondary">{% translate "This project has no tasks yet." %}</div>
   {% endif %}
 </div>
+
+{% if archived_tasks %}
+{# Release 1.6: the tasks archived on their own, read-only, each with "Restore" for the people who may #}
+<div class="card mt-4" id="archived-tasks">
+  <div class="card-header">
+    <h3 class="card-title"><i class="ti ti-archive me-2"></i>{% translate "Archived tasks" %}</h3>
+  </div>
+  <div class="list-group list-group-flush">
+    {% for task in archived_tasks %}
+    <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+      <div class="me-auto">
+        <a href="{{ task.get_absolute_url }}"><bdi>{{ task.title }}</bdi></a>
+        {% if task.parent %}<span class="small text-secondary"> / <bdi>{{ task.parent }}</bdi></span>{% endif %}
+        <div class="small text-secondary">{% blocktranslate with date=task.archived_at|date:_("d M Y") person=task.archived_by|default:_("A deleted user") %}Archived on {{ date }} by {{ person }}{% endblocktranslate %}</div>
+      </div>
+      <span class="badge bg-{{ task.status_color }}-lt">{{ task.get_status_display }}</span>
+      {% if task.restorable %}
+      <form method="post" action="{% url 'task_restore' task.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm"><i class="ti ti-archive-off me-1"></i>{% translate "Restore" %}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 
 {# What happened lately in this project. "See all" opens the Activity page for this project. #}
 <div class="card mt-4">

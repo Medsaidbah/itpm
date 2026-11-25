@@ -9,19 +9,26 @@ change_status are the seven known paths, the admin panel has no bulk action or l
 status, and, with approval on, the approval rules hold on each of the seven paths."""
 
 import ast
+import re
+import shutil
+import tempfile
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib import admin
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import transaction
+from django.db.models import Q
 from django.db.models.signals import pre_save
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
+from django.urls import URLResolver, get_resolver, reverse
 from django.utils import timezone
 
 from accounts.models import User
 from projects.models import Comment, Notification, Project, Task
 from projects.status import StatusRefused, change_status, take_new_status
 
-from .base import TeamTestCase
+from .base import TeamTestCase, days_from_today
 from .test_blocking import form_data
 
 APP_FOLDERS = ("accounts", "administration", "projects", "config")
@@ -349,3 +356,207 @@ class EveryPathApprovalTests(StatusWatchMixin, TeamTestCase):
         self.assertEqual(self.status(), "awaiting_approval")
         self.client.post(url, form_data(self.client.get(url), **{"tasks-0-status": ["done"]}))
         self.assertEqual((self.status(), self.outside), ("done", []))
+
+
+# ---------- Release 1.6: nothing writes to an archived item (projects/archive.py) ----------
+
+
+class ArchiveArchitectureTests(TeamTestCase):
+    def test_only_archive_py_writes_the_archive_fields(self):
+        found = []
+        for relative, path in source_files():
+            if relative == "projects/archive.py":
+                continue
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                targets = node.targets if isinstance(node, ast.Assign) else (
+                    [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign)) else [])
+                for target in targets:
+                    if isinstance(target, ast.Attribute) and target.attr in (
+                            "archived_at", "archived_by", "archived_by_id", "_archive_change"):
+                        found.append(f"{relative}:{node.lineno} assigns .{target.attr}")
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    text = ast.unparse(node)
+                    if node.func.attr in ("update", "bulk_update", "create", "get_or_create", "update_or_create") \
+                            and ("archived_at" in text or "archived_by" in text) \
+                            and any(kw.arg and kw.arg.startswith("archived") for kw in node.keywords) \
+                            or (node.func.attr == "bulk_update" and "archived" in text):
+                        found.append(f"{relative}:{node.lineno} {node.func.attr}(archived...)")
+        self.assertEqual(found, [], "Archive and restore with projects.archive")
+
+    def test_the_guard_refuses_every_other_write(self):
+        from projects.archive import ArchivedItemWrite, archive_project, archive_task
+        from projects.models import Attachment, ProjectMember
+
+        task = Task.objects.get(pk=self.task.pk)
+        archive_task(task, by=self.omar)
+        attempts = {
+            "save the task": lambda: Task.objects.get(pk=task.pk).save(),
+            "a comment": lambda: Comment.objects.create(task=task, author=self.sara, body="x"),
+            "a file": lambda: Attachment.objects.create(task=task, uploaded_by=self.sara, file="attachments/x.pdf"),
+            "a link": lambda: Task.objects.create(project=self.project, title="Other").depends_on.add(task),
+            "a link from it": lambda: Task.objects.get(pk=task.pk).depends_on.add(
+                Task.objects.create(project=self.project, title="Another")),
+            "a subtask": lambda: Task.objects.create(project=self.project, parent=task, title="Sub"),
+        }
+        for name, attempt in attempts.items():
+            with self.subTest(attempt=name), self.assertRaises(ArchivedItemWrite):
+                with transaction.atomic():
+                    attempt()
+        other = Task.objects.create(project=self.project, title="Not archived")
+        other.archived_at = timezone.now()  # archiving any other way
+        with self.assertRaises(ArchivedItemWrite), transaction.atomic():
+            other.save()
+
+        project = Project.objects.get(pk=self.project.pk)
+        archive_project(project, by=self.omar)
+        project_attempts = {
+            "save the project": lambda: Project.objects.get(pk=project.pk).save(),
+            "a new task": lambda: Task.objects.create(project=project, title="New"),
+            "save a task of it": lambda: Task.objects.get(pk=other.pk).save(),
+            "the team": lambda: ProjectMember.objects.create(project=project, user=self.karim),
+        }
+        for name, attempt in project_attempts.items():
+            with self.subTest(attempt=name), self.assertRaises(ArchivedItemWrite):
+                with transaction.atomic():
+                    attempt()
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class EveryAddressArchiveTests(TeamTestCase):
+    """Every address of the app, sent (GET and POST, with every kind of field) by an admin, the manager and the
+    task's person, about an archived project and an archived task: nothing about them changes, and no address
+    fails (an address that reached the guard would raise). Restoring is the one address that changes them (and
+    deleting, tested in test_delete.py)."""
+
+    CHANGES_THEM = {"project_restore", "task_restore", "project_delete", "task_delete", "password_reset_confirm",
+                    "logout"}
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+
+    def setUp(self):
+        from projects.archive import archive_project, archive_task
+        from projects.models import Attachment
+
+        self.lina = User.objects.create_user("lina", "lina@example.com", first_name="Lina")
+        self.project.add_to_team(self.lina)
+        self.omar.memberships.model.objects.filter(project=self.project, user=self.lina).update(is_manager=False)
+        # An archived task in an active project, with a comment, a file, a link and a block
+        self.waiting = Task.objects.create(project=self.project, title="Waits", assignee=self.sara)
+        self.old = Task.objects.get(pk=self.task.pk)
+        change_status(self.old, "blocked", by=self.omar, reason="No rack")
+        self.waiting.depends_on.add(self.old)
+        self.comment = Comment.objects.create(task=self.old, author=self.sara, body="Rack ordered")
+        self.attachment = Attachment.objects.create(task=self.old, uploaded_by=self.sara,
+                                                    file=SimpleUploadedFile("plan.pdf", b"%PDF-1.4 test"))
+        archive_task(self.old, by=self.omar)
+        # An archived project, with its team, a task and a comment
+        self.closed = Project.objects.create(name="Closed", manager=self.omar)
+        self.closed.add_to_team(self.sara)
+        self.closed.add_to_team(self.lina)
+        self.closed_task = Task.objects.create(project=self.closed, title="Closed task", assignee=self.sara)
+        Comment.objects.create(task=self.closed_task, author=self.sara, body="Done there")
+        archive_project(self.closed, by=self.omar)
+
+    def fingerprint(self):
+        from projects.models import Attachment, ProjectMember, TaskBlock
+
+        tasks = [self.old.pk, self.closed_task.pk]
+        return [
+            list(Project.objects.filter(pk=self.closed.pk).values()),
+            list(Task.objects.filter(pk__in=tasks).order_by("pk").values()),
+            list(Comment.objects.filter(task__in=tasks).order_by("pk").values()),
+            list(Attachment.objects.filter(task__in=tasks).order_by("pk").values()),
+            list(ProjectMember.objects.filter(project=self.closed).order_by("pk").values()),
+            list(TaskBlock.objects.filter(task__in=tasks).order_by("pk").values()),
+            list(Task.depends_on.through.objects.filter(Q(from_task__in=tasks) | Q(to_task__in=tasks))
+                 .order_by("pk").values()),
+            Task.history.filter(id__in=tasks).count(), Project.history.filter(id=self.closed.pk).count(),
+        ]
+
+    def addresses(self):
+        """(name, address) for every address of the app (not the admin panel), about the archived items."""
+        def walk(patterns, prefix=""):
+            for pattern in patterns:
+                if isinstance(pattern, URLResolver):
+                    if pattern.app_name != "admin":
+                        yield from walk(pattern.url_patterns, prefix + str(pattern.pattern))
+                else:
+                    yield pattern.name, prefix + str(pattern.pattern)
+
+        for name, route in walk(get_resolver().url_patterns):
+            if name in self.CHANGES_THEM:
+                continue
+            for task, project in ((self.old, self.project), (self.closed_task, self.closed)):
+                kwargs = {}
+                for key in re.findall(r"<(?:\w+:)?(\w+)>", route):
+                    if key == "path":
+                        kwargs[key] = self.attachment.file.name
+                    elif key == "user_pk":
+                        kwargs[key] = self.lina.pk
+                    elif key == "project_pk":
+                        kwargs[key] = project.pk
+                    elif key == "task_pk":
+                        kwargs[key] = task.pk
+                    elif route.startswith(("administration/users/", "people/")):
+                        kwargs[key] = self.lina.pk
+                    elif route.startswith("projects/"):
+                        kwargs[key] = project.pk
+                    elif route.startswith("comments/"):
+                        kwargs[key] = Comment.objects.filter(task=task).first().pk
+                    elif route.startswith("files/"):
+                        kwargs[key] = self.attachment.pk
+                    else:
+                        kwargs[key] = task.pk
+                yield name, reverse(name, kwargs=kwargs)
+                if not kwargs:
+                    break
+
+    def payloads(self, project):
+        common = {
+            "status": "done", "title": "Changed", "name": "Changed", "body": "Changed", "description": "Changed",
+            "priority": "high", "assignee": self.sara.pk, "person": self.karim.pk, "project": project.pk,
+            "kind": "internal", "budget": "5", "requires_approval": "on", "weight": "5", "is_milestone": "on",
+            "start_date": days_from_today(1).isoformat(), "due_date": days_from_today(3).isoformat(),
+            "order": [self.old.pk, self.closed_task.pk], "blocked_reason": "x", "sent_back_reason": "x",
+            "depends_on": [self.waiting.pk], "next": "/",
+        }
+        return [{**common, "manager": self.omar.pk}, {**common, "manager": "1"},
+                {**common, "file": SimpleUploadedFile("more.pdf", b"%PDF-1.4 more")}]
+
+    def test_nothing_changes_them(self):
+        before = self.fingerprint()
+        checked = 0
+        for person in (self.amina, self.omar, self.sara):
+            for name, address in self.addresses():
+                for payload in [None] + self.payloads(self.closed):
+                    self.client.force_login(person)  # again: an address may log out or change the session
+                    with self.subTest(person=person.username, address=name, method="get" if payload is None else "post"):
+                        if payload is None:
+                            response = self.client.get(address)
+                        else:
+                            response = self.client.post(address, payload)
+                        if getattr(response, "streaming", False):
+                            b"".join(response.streaming_content)
+                        self.assertLess(response.status_code, 500)
+                        self.assertEqual(self.fingerprint(), before)
+                        checked += 1
+        self.assertGreater(checked, 400)
+
+    def test_the_admin_panel_changes_nothing_either(self):
+        before = self.fingerprint()
+        self.client.force_login(self.amina)
+        for model, pk in (("task", self.old.pk), ("task", self.closed_task.pk), ("project", self.closed.pk)):
+            url = f"/admin/projects/{model}/{pk}/change/"
+            with self.subTest(page=url):
+                self.assertEqual(self.client.post(url, form_data(self.client.get(url), title=["Changed"],
+                                                                  name=["Changed"])).status_code, 403)
+                version = (Task if model == "task" else Project).history.filter(id=pk).earliest()
+                revert = f"/admin/projects/{model}/{pk}/history/{version.history_id}/"
+                self.assertEqual(self.client.post(revert, form_data(self.client.get(revert))).status_code, 403)
+        url = f"/admin/projects/project/{self.project.pk}/change/"  # the active project's tasks table
+        response = self.client.post(url, form_data(self.client.get(url)))
+        self.assertLess(response.status_code, 500)
+        self.assertEqual(self.fingerprint(), before)

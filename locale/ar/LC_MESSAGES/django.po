@@ -3491,3 +3491,115 @@ msgstr "أعاد <bdi>%(actor)s</bdi> مهمتك «<bdi>%(task)s</bdi>»: أصب
 #: templates/projects/project_detail.html
 msgid "A manager approves each task before it is done"
 msgstr "يوافق مدير على كل مهمة قبل إنجازها"
+
+#: administration/views.py
+#, python-format
+msgid "%(project)s is archived: its team can't change."
+msgstr "%(project)s مؤرشف: لا يمكن تغيير فريقه."
+
+#: projects/activity.py
+msgid "archived the project"
+msgstr "أرشف المشروع"
+
+#: projects/activity.py
+msgid "restored the project"
+msgstr "استعاد المشروع"
+
+#: projects/activity.py
+msgid "archived the task"
+msgstr "أرشف المهمة"
+
+#: projects/activity.py
+msgid "restored the task"
+msgstr "استعاد المهمة"
+
+#: projects/admin.py
+msgid "Archived"
+msgstr "مؤرشف"
+
+#: projects/admin.py
+msgid "This project is archived: nothing can be added to it."
+msgstr "هذا المشروع مؤرشف: لا يمكن إضافة شيء إليه."
+
+#: projects/admin.py
+msgid "This task is archived: nothing can be added to it."
+msgstr "هذه المهمة مؤرشفة: لا يمكن إضافة شيء إليها."
+
+#: projects/archive.py
+msgid "This task's project is archived: restore the project first."
+msgstr "مشروع هذه المهمة مؤرشف: استعد المشروع أولًا."
+
+#: projects/archive.py
+msgid "This subtask's main task is archived: restore the main task first."
+msgstr "المهمة الرئيسية لهذه المهمة الفرعية مؤرشفة: استعد المهمة الرئيسية أولًا."
+
+#: projects/archive.py
+msgid "Only admins and the project's manager can archive this project."
+msgstr "لا يمكن أرشفة هذا المشروع إلا للمسؤولين ومدير المشروع."
+
+#: projects/archive.py
+msgid "Only admins and the project's manager can restore this project."
+msgstr "لا يمكن استعادة هذا المشروع إلا للمسؤولين ومدير المشروع."
+
+#: projects/archive.py
+msgid "Only the project's manager and admins can archive this task."
+msgstr "لا يمكن أرشفة هذه المهمة إلا لمدير المشروع والمسؤولين."
+
+#: projects/archive.py
+msgid "Only the project's manager and admins can restore this task."
+msgstr "لا يمكن استعادة هذه المهمة إلا لمدير المشروع والمسؤولين."
+
+#: projects/views.py
+#, python-format
+msgid "Project \"%(name)s\" archived. It is read-only now; the project list shows it under \"Archived\"."
+msgstr "تمت أرشفة المشروع «%(name)s». أصبح للقراءة فقط؛ تعرضه قائمة المشاريع تحت «مؤرشف»."
+
+#: projects/views.py
+#, python-format
+msgid "Project \"%(name)s\" restored."
+msgstr "تمت استعادة المشروع «%(name)s»."
+
+#: projects/views.py
+#, python-format
+msgid "Task \"%(title)s\" archived. It is read-only now; the project's page lists it under \"Archived tasks\"."
+msgstr "تمت أرشفة المهمة «%(title)s». أصبحت للقراءة فقط؛ تعرضها صفحة المشروع تحت «المهام المؤرشفة»."
+
+#: projects/views.py
+#, python-format
+msgid "Task \"%(title)s\" restored."
+msgstr "تمت استعادة المهمة «%(title)s»."
+
+#: templates/includes/archived_banner.html
+msgid "Restore"
+msgstr "استعادة"
+
+#: templates/includes/archived_banner.html
+#, python-format
+msgid "The project of this task was archived on %(date)s. The task is read-only."
+msgstr "أُرشف مشروع هذه المهمة في %(date)s. المهمة للقراءة فقط."
+
+#: templates/includes/archived_banner.html
+#, python-format
+msgid "Archived on %(date)s by %(person)s. Read-only: nothing can be changed."
+msgstr "الأرشفة في %(date)s بواسطة %(person)s. للقراءة فقط: لا يمكن تغيير أي شيء."
+
+#: templates/projects/project_detail.html
+msgid "Archive this project? It becomes read-only and leaves the lists. It can be restored."
+msgstr "أرشفة هذا المشروع؟ يصبح للقراءة فقط ويختفي من القوائم. يمكن استعادته."
+
+#: templates/projects/project_detail.html
+msgid "Archive"
+msgstr "أرشفة"
+
+#: templates/projects/project_detail.html
+msgid "Archived tasks"
+msgstr "المهام المؤرشفة"
+
+#: templates/projects/project_detail.html
+#, python-format
+msgid "Archived on %(date)s by %(person)s"
+msgstr "أُرشفت في %(date)s بواسطة %(person)s"
+
+#: templates/projects/task_detail.html
+msgid "Archive this task (and its subtasks)? It becomes read-only and leaves the lists. It can be restored."
+msgstr "أرشفة هذه المهمة (ومهامها الفرعية)؟ تصبح للقراءة فقط وتختفي من القوائم. يمكن استعادتها."

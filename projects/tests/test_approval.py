@@ -64,7 +64,7 @@ class ApprovalTestCase(TeamTestCase):
 
     def buttons(self, html):
         """The status buttons of the task's page (their form)."""
-        start = html.index('action="/tasks/')
+        start = html.index('/status/"')
         return html[start:html.index("</form>", start)]
 
 
