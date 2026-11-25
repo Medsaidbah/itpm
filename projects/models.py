@@ -5,8 +5,9 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
-from django.db.models import Count, Q, Sum
-from django.db.models.functions import Coalesce
+from django.db.models import BooleanField, Case, Count, DateTimeField, Exists, F, OuterRef, Q, Subquery, Sum, Value, When
+from django.db.models.functions import Coalesce, TruncDate
+from django.db.models.lookups import LessThanOrEqual
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.urls import reverse
@@ -37,10 +38,13 @@ class ProjectQuerySet(models.QuerySet):
         """Count every project's tasks in one database query, so long lists stay fast."""
         done = Q(tasks__status=Task.Status.DONE)
         due = Q(tasks__due_date__lt=timezone.localdate())
+        # Release 1.6: the late tasks follow the one rule of late_tasks() (a task awaiting approval may not be late),
+        # counted in a subquery of the same query
+        late = Task.objects.filter(late_tasks(), project=OuterRef("pk")).order_by().values("project")
         return self.annotate(
             task_total=Count("tasks"),
             task_done=Count("tasks", filter=done),
-            task_overdue=Count("tasks", filter=due & ~done),
+            task_overdue=Coalesce(Subquery(late.annotate(count=Count("pk")).values("count")[:1]), 0),
             # For the schedule (projects/schedule.py): tasks with a due date, and tasks due before today
             task_dated=Count("tasks", filter=Q(tasks__due_date__isnull=False)),
             task_due=Count("tasks", filter=due),
@@ -370,7 +374,41 @@ def active_people(tasks, leave_out=None):
     return sorted(people.values(), key=lambda person: str(person).lower())
 
 
+def awaiting_start(task="pk"):
+    """When approval was asked (release 1.6): the start of the task's current stretch in "Awaiting approval", read
+    from its history (saves while it waits, like a new due date, don't restart it). An SQL expression, so a list
+    reads it in its own query; None when the task isn't awaiting approval. task: the task's id in the outer query.
+    The one history read behind the done date of an approved task and the late rule (late_tasks)."""
+    history = Task.history.model
+    later_change = history.objects.filter(id=OuterRef("id"), history_date__gt=OuterRef("history_date")).exclude(
+        status=Task.Status.AWAITING)
+    stretch = history.objects.filter(id=OuterRef(task), status=Task.Status.AWAITING).filter(~Exists(later_change))
+    return Subquery(stretch.order_by("history_date").values("history_date")[:1], output_field=DateTimeField())
+
+
+def late_tasks(today=None):
+    """The one rule for "late" (a Q for Task queries): not done, and due before today. Release 1.6: a task awaiting
+    approval is late only if approval was asked after its due date (asked on the due date is in time, like the "done
+    on time" figure). The history is only read for the tasks awaiting approval whose due date has passed.
+    today: the day to judge on (the daily reminder gives it); the local today by default."""
+    asked_in_time = LessThanOrEqual(TruncDate(awaiting_start()), F("due_date"))
+    still_late = Case(
+        When(status=Task.Status.AWAITING,
+             then=Case(When(asked_in_time, then=Value(False)), default=Value(True), output_field=BooleanField())),
+        default=Value(True), output_field=BooleanField())
+    return Q(due_date__lt=today or timezone.localdate()) & ~Q(status=Task.Status.DONE) & Q(still_late)
+
+
 class TaskQuerySet(models.QuerySet):
+    def late(self, today=None):
+        """The late tasks (late_tasks())."""
+        return self.filter(late_tasks(today))
+
+    def with_lateness(self):
+        """Adds is_late to each task (late_tasks()), in the same query, for the lists that show late tasks in red."""
+        return self.annotate(is_late=Case(When(late_tasks(), then=Value(True)), default=Value(False),
+                                          output_field=BooleanField()))
+
     def visible_to(self, user):
         """The tasks of the projects this person can see (see ProjectQuerySet.visible_to)."""
         if user.is_authenticated and user.sees_everything:
@@ -509,11 +547,16 @@ class Task(models.Model):
 
     @property
     def is_overdue(self):
-        return (
-            self.due_date is not None
-            and self.status != self.Status.DONE
-            and self.due_date < timezone.localdate()
-        )
+        """Late (late_tasks()). Lists get it from with_lateness() in their own query. Otherwise: no due date, done or
+        not due yet is never late, and an open task due before today is late, without reading anything; only a task
+        awaiting approval past its due date asks the database (the history: when approval was asked)."""
+        if "is_late" in self.__dict__:
+            return self.is_late
+        if self.due_date is None or self.status == self.Status.DONE or self.due_date >= timezone.localdate():
+            return False
+        if self.status != self.Status.AWAITING or self.pk is None:
+            return True
+        return Task.objects.filter(pk=self.pk).late().exists()
 
     @property
     def waiting_for(self):

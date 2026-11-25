@@ -190,16 +190,26 @@ SQL). Nothing is deleted, renamed or rewritten.
   caller of `change_status` or code that sets or creates a status appears.
 - The done date of an approved task (`completed_at`, used for the on-time figures) is when approval was asked: the
   start of its latest stretch in "Awaiting approval", read from the task's history. An approver's own Done is now.
-- A task awaiting approval is an open task everywhere: not done in the progress figures, late when its due date is
-  past (Dashboard, indicators, delay, lists, the people overview, the daily reminder: no change there), shown with its
-  status in the exports and the report. It doesn't free the tasks that wait for it: they are told once it is
-  approved, as before.
+- A task awaiting approval is an open task everywhere: not done in the progress figures, shown with its status in
+  the exports and the report. It doesn't free the tasks that wait for it: they are told once it is approved, as
+  before.
+- Late (follow-up): a task awaiting approval is late only if approval was asked after its due date (asked on the due
+  date is in time, like the "done on time" figure). One rule, `late_tasks()` in `projects/models.py`, used by every
+  count, list, filter, export, report, email and red date that says "late" (Dashboard and its workload, home page,
+  project figures and "needs attention", the board and its cards, My tasks, the people overview and person pages,
+  Administration's counts and "Late" filter, the admin panel's list). When approval was asked is read from the task's
+  history by one SQL expression (`awaiting_start`), also used for the done date of an approved task, inside each
+  list's own query: no query per task (tests count them). A task awaiting approval, past its due date but asked in
+  time, shows on My tasks under "Due in the next 7 days", not under "Overdue".
+- Daily reminder (follow-up): a person's own tasks awaiting approval are no longer in their reminder (they can do
+  nothing about them). Approvers: as before, the reminder doesn't ask them to approve; a task awaiting approval is in
+  their "Late in projects you manage" only when it is late by the rule above.
 - Subtasks need approval too. Finishing (or approving) the last subtask doesn't touch the main task, as today.
 - The "Awaiting approval" column of the board, the status in the task form and the line of the printed report only
   appear in a project that asks for approval, or while a task awaits it. With the option off, the pages are as before.
 - Bell notifications: "approval asked" to the manager and the co-managers, "approved" and "sent back" to the task's
-  person; not to the person who did it. Emails for the same, under the "A task is given to me" choice. No daily
-  reminder change. The admin panel sends none (as for "unblocked").
+  person; not to the person who did it. Emails for the same, under the "A task is given to me" choice. The admin
+  panel sends none (as for "unblocked").
 - Budget and every existing permission rule stay as they are.
 
 ## Later decisions

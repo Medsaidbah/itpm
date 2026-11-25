@@ -115,6 +115,7 @@ def person_detail(request, pk):
         .filter(assignee=person)
         .exclude(status=Task.Status.DONE)
         .select_related("project")
+        .with_lateness()  # the late ones in red (release 1.6)
         .order_by("due_date", "id"),
     }
     return render(request, "accounts/person_detail.html", context)

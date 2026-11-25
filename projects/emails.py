@@ -119,16 +119,16 @@ def _reminder_for(person, today):
         .select_related("project", "assignee")
         .order_by("due_date", "id")
     )
-    mine = open_tasks.filter(assignee=person)
-    overdue = list(mine.filter(due_date__lt=today))
+    # Release 1.6: not the person's tasks awaiting approval (they can do nothing about them now)
+    mine = open_tasks.filter(assignee=person).exclude(status=Task.Status.AWAITING)
+    overdue = list(mine.late(today))  # the one late rule (models.late_tasks)
     due_soon = list(mine.filter(due_date__gte=today, due_date__lt=today + timedelta(days=DUE_SOON_DAYS)))
     # For project managers: late tasks in their projects that are someone else's (or nobody's)
     late_in_my_projects = list(
         open_tasks.filter(
             Q(project__manager=person)
             | Q(project__in=ProjectMember.objects.filter(user=person, is_manager=True).values("project")),
-            due_date__lt=today,
-        ).exclude(assignee=person)
+        ).late(today).exclude(assignee=person)
     )
 
     sections = []

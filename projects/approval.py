@@ -15,7 +15,7 @@ the field instead of an error page. With the option off and no task awaiting, no
 
 from django.utils.translation import gettext as _
 
-from .models import Task
+from .models import Task, awaiting_start
 
 SENT_BACK_FIELD = "sent_back_reason"  # the name of the reason in the "Send back" dialog of the task's page
 
@@ -60,10 +60,5 @@ def missing_sent_back_reason_message():
 
 def awaiting_since(task):
     """When approval was asked: the start of the task's latest stretch in "Awaiting approval", read from its history
-    (saves while it waits, like a new due date, don't restart it). None when the history doesn't say."""
-    since = None
-    for version in task.history.order_by("-history_date", "-history_id").only("status", "history_date"):
-        if version.status != Task.Status.AWAITING:
-            break
-        since = version.history_date
-    return since
+    (models.awaiting_start, the same read as the late rule). None when the task isn't awaiting approval."""
+    return Task.objects.filter(pk=task.pk).annotate(since=awaiting_start()).values_list("since", flat=True).first()

@@ -177,6 +177,9 @@ class TaskAdmin(NoExecutivesMixin, SimpleHistoryAdmin):
     def overdue(self, obj):
         return obj.is_overdue
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).with_lateness()  # "Overdue" in the list's own query (release 1.6)
+
     def get_form(self, request, obj=None, **kwargs):
         # Release 1.6: the approval rules need the person saving (also for "Revert", which uses this form). The form
         # class is made for this request, so this is safe.

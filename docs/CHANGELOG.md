@@ -14,8 +14,9 @@
   and approve the task (it becomes Done) or send it back with a reason (it returns to In progress, the reason is
   added to the comments); the task's person is told. They can still set Done directly. A task awaiting approval
   can't be blocked or changed another way until it is approved or sent back. A task approved later counts as done
-  when approval was asked (for the "done on time" figures). Until then it is an open task, late if its due date is
-  past.
+  when approval was asked (for the "done on time" figures). Until then it is an open task; it counts as late only if
+  approval was asked after its due date, everywhere the app shows late tasks. The daily reminder no longer lists a
+  person's own tasks awaiting approval.
 
 ### What MTNIMA needs to know
 

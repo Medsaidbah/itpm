@@ -67,7 +67,7 @@ def home(request):
     context = {
         "section": "home",
         "open_tasks": open_tasks.count(),
-        "late_tasks": open_tasks.filter(due_date__lt=timezone.localdate()).count(),
+        "late_tasks": open_tasks.late().count(),  # the one late rule (projects.models.late_tasks)
         "active_count": active.count(),
         "deactivated_count": User.objects.filter(is_active=False).count(),
         "admin_count": active.filter(role=User.Role.ADMIN).count(),
@@ -177,7 +177,7 @@ def user_detail(request, pk):
     # Every project the person manages or is a member of, with their open tasks in each one
     open_tasks = list(
         Task.objects.filter(assignee=person).exclude(status=Task.Status.DONE)
-        .select_related("project").order_by(F("due_date").asc(nulls_last=True), "id")
+        .select_related("project").with_lateness().order_by(F("due_date").asc(nulls_last=True), "id")
     )
     open_per_project = Counter(task.project_id for task in open_tasks)
     managed = list(Project.objects.filter(manager=person).order_by("name"))
@@ -299,7 +299,7 @@ def user_deactivate(request, pk):
         "section": "users",
         "person": person,
         "open_tasks": Task.objects.filter(assignee=person).exclude(status=Task.Status.DONE)
-        .select_related("project").order_by("project__name", "id"),
+        .select_related("project").with_lateness().order_by("project__name", "id"),
         "managed_projects": Project.objects.filter(manager=person, status__in=Project.ACTIVE_STATUSES).order_by("name"),
     }
     return render(request, "administration/user_deactivate.html", context)
@@ -440,11 +440,11 @@ TASKS_PER_PAGE = 50
 def task_list(request):
     """Every task of every project, with filters: open, late or done; the project; the person;
     words of the title. Long lists are cut into pages of 50."""
-    tasks = Task.objects.select_related("project", "assignee", "parent")
+    tasks = Task.objects.select_related("project", "assignee", "parent").with_lateness()
 
     state = request.GET.get("state", "open")  # open (the default), late, done or all
     if state == "late":
-        tasks = tasks.filter(due_date__lt=timezone.localdate()).exclude(status=Task.Status.DONE)
+        tasks = tasks.late()  # the one late rule (projects.models.late_tasks)
     elif state == "done":
         tasks = tasks.filter(status=Task.Status.DONE)
     elif state != "all":

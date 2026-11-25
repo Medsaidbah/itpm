@@ -29,7 +29,7 @@ from .forms import (
     TaskForm,
     TeamMemberForm,
 )
-from .models import Attachment, Comment, Notification, Project, ProjectMember, Task, active_people
+from .models import Attachment, Comment, Notification, Project, ProjectMember, Task, active_people, late_tasks
 from .notifications import notify_assigned, tell_project_event
 from .money import format_mru
 from .previews import HEAD_SIZE, PREVIEW_HEADERS, preview_type
@@ -70,9 +70,9 @@ def home(request):
     context = {
         "active_projects": visible_projects(request).filter(status__in=Project.ACTIVE_STATUSES).count(),
         "open_tasks": my_open_tasks.count(),
-        "overdue_tasks": my_open_tasks.filter(due_date__lt=today).count(),
+        "overdue_tasks": my_open_tasks.late().count(),  # the one late rule (models.late_tasks)
         # The next 5 tasks by due date; tasks without a date come last
-        "next_tasks": my_open_tasks.order_by(F("due_date").asc(nulls_last=True))[:5],
+        "next_tasks": my_open_tasks.with_lateness().order_by(F("due_date").asc(nulls_last=True))[:5],
         "project_cards": project_cards(request),
         "margin": BEHIND_SCHEDULE_MARGIN,
     }
@@ -172,12 +172,13 @@ def project_detail(request, pk):
     tasks = (
         project.tasks.filter(parent__isnull=True)
         .select_related("assignee")
+        .with_lateness()  # the late ones in red (release 1.6: models.late_tasks), in the same query
         .order_by("due_date", "id")
         .prefetch_related(
             "depends_on",
             Prefetch(
                 "subtasks",
-                queryset=Task.objects.select_related("assignee")
+                queryset=Task.objects.select_related("assignee").with_lateness()
                 .prefetch_related("depends_on")
                 .order_by("due_date", "id"),
             ),
@@ -435,7 +436,8 @@ def status_buttons(task, user):
 @login_required
 def task_detail(request, pk):
     """One task: its details, status buttons, subtasks, dependencies, comments and files."""
-    task = get_object_or_404(visible_tasks(request).select_related("project", "parent", "assignee"), pk=pk)
+    task = get_object_or_404(visible_tasks(request).select_related("project", "parent", "assignee").with_lateness(),
+                             pk=pk)
 
     # "task__project" comes along so can_delete() needs no extra database queries
     comments = list(task.comments.select_related("author", "task__project"))
@@ -449,7 +451,7 @@ def task_detail(request, pk):
 
     context = {
         "task": task,
-        "subtasks": task.subtasks.select_related("assignee")
+        "subtasks": task.subtasks.select_related("assignee").with_lateness()
         .prefetch_related("depends_on")
         .order_by("due_date", "id"),
         "depends_on": task.depends_on.select_related("assignee"),
@@ -715,7 +717,7 @@ def project_board(request, pk):
     project = get_object_or_404(visible_projects(request), pk=pk)
     # Cards keep the order people chose by dragging ("position"), then their due date
     # The subtasks and their people come with the cards in one more query (release 1.6), not one query per card
-    tasks = project.tasks.select_related("assignee", "parent", "project").prefetch_related(
+    tasks = project.tasks.select_related("assignee", "parent", "project").with_lateness().prefetch_related(
         "depends_on", Prefetch("subtasks", queryset=Task.objects.select_related("assignee"))
     )
     cards_by_status = {status: [] for status in Task.Status.values}
@@ -771,7 +773,7 @@ def task_move(request, pk):
 
     # Tell the board which cards are late or waiting now, so it can update their look
     project_tasks = Task.objects.filter(project=task.project).order_by()
-    late = project_tasks.filter(due_date__lt=timezone.localdate()).exclude(status=Task.Status.DONE)
+    late = project_tasks.late()  # the one late rule (models.late_tasks)
     waiting = project_tasks.filter(depends_on__in=Task.objects.exclude(status=Task.Status.DONE))
     return JsonResponse({
         "overdue_ids": list(late.values_list("pk", flat=True)),
@@ -896,18 +898,22 @@ def my_tasks(request):
         .exclude(status=Task.Status.DONE)
         .select_related("project", "parent")
         .prefetch_related("depends_on")
+        .with_lateness()
         .order_by("due_date", "id")
     )
     sections = {"overdue": [], "this_week": [], "later": [], "no_date": []}
+    approves = {}  # project id -> may the person approve there (asked once per project, not once per task)
     for task in open_tasks:
         # Release 1.6: in a project that asks for approval, the one-click "Done" asks for approval instead (for the
         # people who don't approve); a task awaiting approval has no button
-        task.ask_approval = task.project.requires_approval and not task.project.can_approve(request.user)
+        if task.project.requires_approval and task.project_id not in approves:
+            approves[task.project_id] = task.project.can_approve(request.user)
+        task.ask_approval = task.project.requires_approval and not approves[task.project_id]
         if task.due_date is None:
             sections["no_date"].append(task)
-        elif task.due_date < today:
+        elif task.is_overdue:
             sections["overdue"].append(task)
-        elif task.due_date <= today + timedelta(days=6):
+        elif task.due_date <= today + timedelta(days=6):  # (also a task awaiting approval asked in time, release 1.6)
             sections["this_week"].append(task)
         else:
             sections["later"].append(task)
@@ -946,12 +952,12 @@ def dashboard(request):
     tasks = visible_tasks(request)
     active_projects = projects.filter(status__in=Project.ACTIVE_STATUSES)
     open_tasks = tasks.filter(project__status__in=Project.ACTIVE_STATUSES).exclude(status=Task.Status.DONE)
-    overdue_tasks = open_tasks.filter(due_date__lt=today)
+    overdue_tasks = open_tasks.late()  # the one late rule (models.late_tasks)
 
     # Workload: each person's open tasks, split into late and on time (one query)
     rows = (
         open_tasks.values("assignee")
-        .annotate(total=Count("id"), late=Count("id", filter=Q(due_date__lt=today)))
+        .annotate(total=Count("id"), late=Count("id", filter=late_tasks()))
         .order_by("-total")
     )
     names = {user.pk: str(user) for user in get_user_model().objects.filter(pk__in=[r["assignee"] for r in rows])}

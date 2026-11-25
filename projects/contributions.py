@@ -23,7 +23,7 @@ from datetime import datetime, timedelta
 from django.db.models import Count, F, Max, Q
 from django.utils import timezone
 
-from .models import Attachment, Comment, Project, ProjectMember, Task
+from .models import Attachment, Comment, Project, ProjectMember, Task, late_tasks
 
 SHORT_PERIOD = 30  # days
 LONG_PERIOD = 90  # days
@@ -109,7 +109,7 @@ def figures_for(people_ids, scope=EVERYTHING):
         done_short=Count("id", filter=done & Q(completed_at__gte=short_start)),
         done_long=Count("id", filter=done_long),
         open=Count("id", filter=is_open),
-        overdue=Count("id", filter=is_open & Q(due_date__lt=today)),
+        overdue=Count("id", filter=is_open & late_tasks()),  # the one late rule (release 1.6)
         timed=Count("id", filter=timed),
         on_time=Count("id", filter=timed & Q(completed_at__date__lte=F("due_date"))),
     ).order_by():
