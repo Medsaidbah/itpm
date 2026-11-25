@@ -16,8 +16,9 @@ Deployment details for the infrastructure team are in DEPLOY-DOCKER.md.
   - `delivery/manifest.yml` (registry image tag)
   - `delivery/make-manager-pack.ps1` (image tag and tar file names)
   - `delivery/MANAGER-README.txt` (header and tar file name)
-- The live app runs version 1.0.2, and `master` must match it.
-- New work goes on the `v1.1` branch.
+- 1.5.0 was delivered, MTNIMA has not yet confirmed which version runs live. `master` must match the live
+  version once it is confirmed.
+- Current work is on the `v1.6` branch.
 
 ## Roadmap
 

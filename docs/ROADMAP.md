@@ -39,9 +39,9 @@ One feature per commit, each with its tests, the full test suite passing, and th
 | 1.3 | Project type (internal / external / not specified), external partner and budget (**Done, 1.3.0**) | 12 |
 | 1.4 | Task weights (default 1, so today's progress figures don't change) (**Done, 1.4.0**) | 6 |
 | 1.5 | Archive instead of delete for projects and tasks; block records (reason, start, expected end) (**block records Done, 1.5.0**; archiving not started, still open) | 5 |
-| 1.6 | Manager approval before a task is done, as an option per project, off by default (not started; the release named 1.6 is "People on this task", below) | 9 |
-| 1.7 | Task contributors besides the responsible person (not started; see "People on this task" first) | 2 |
-| 1.8+ | Requests / ticketing, once its requirements are settled (who submits, who sorts, how it becomes work) | 13 |
+| 1.6 | People on this task: the responsible person and the people of the subtasks, on the task page and the board; no database change (**Done**, on `v1.6`, not released yet) | 2 |
+| 1.7 | Manager approval before a task is done, as an option per project, off by default (not started) | 9 |
+| 1.8 | Requests / ticketing (not started; needs a written requirements note first: who submits, who sorts, how it becomes work) | 13 |
 
 ## Decisions
 
@@ -149,8 +149,10 @@ owner's look at the result. Archiving, the other half of the roadmap's 1.5, is n
 
 ## Release 1.6 decisions (People on this task)
 
-Status: built on branch `v1.6`, not released yet. No database change. It is the no-migration alternative to the
-roadmap's "several contributors per task" (still open): it shows who works on a task through its subtasks.
+Status: **Done** on branch `v1.6`, not released yet. No database change.
+
+It replaces the earlier "task contributors" idea (several people on one task) unless the director asks for more:
+it shows who works on a task through its subtasks, without a new table.
 
 - On the task page, a "People on this task" box: the assignee first, labelled "Responsible", then the people
   assigned to its subtasks; for a subtask, the main task's assignee and the people of its sibling subtasks too.
