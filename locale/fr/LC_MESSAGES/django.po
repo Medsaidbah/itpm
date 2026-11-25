@@ -3451,3 +3451,15 @@ msgstr "On me confie une tâche, ou une approbation me concerne"
 #: templates/emails/approval.html
 msgid "You get this email when a task asks for your approval, or when your task is approved or sent back. It follows your choice for “A task is given to me, or an approval concerns me”."
 msgstr "Vous recevez cet e-mail quand une tâche demande votre approbation, ou quand votre tâche est approuvée ou renvoyée. Il suit votre choix pour « On me confie une tâche, ou une approbation me concerne »."
+
+#: projects/emails.py
+msgid "Waiting for your approval"
+msgstr "En attente de votre approbation"
+
+#: projects/emails.py
+msgid "%(count)d waiting for your approval"
+msgstr "%(count)d en attente de votre approbation"
+
+#: templates/emails/reminder.html
+msgid "You get this email when tasks assigned to you are late or due soon, when tasks in projects you manage are late, or when tasks wait for your approval."
+msgstr "Vous recevez cet e-mail quand des tâches qui vous sont confiées sont en retard ou bientôt dues, quand des tâches des projets que vous gérez sont en retard, ou quand des tâches attendent votre approbation."

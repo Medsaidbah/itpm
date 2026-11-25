@@ -39,4 +39,4 @@
 </table>
 {% endblock %}
 
-{% block footer %}{% if manages_projects %}{% translate "You get this email when tasks assigned to you are late or due soon, or when tasks in projects you manage are late." %}{% else %}{% translate "You get this email when tasks assigned to you are late or due soon." %}{% endif %}{% endblock %}
+{% block footer %}{% if approves %}{% translate "You get this email when tasks assigned to you are late or due soon, when tasks in projects you manage are late, or when tasks wait for your approval." %}{% elif manages_projects %}{% translate "You get this email when tasks assigned to you are late or due soon, or when tasks in projects you manage are late." %}{% else %}{% translate "You get this email when tasks assigned to you are late or due soon." %}{% endif %}{% endblock %}

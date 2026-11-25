@@ -3623,3 +3623,15 @@ msgstr "إسناد مهمة لي، أو موافقة تخصني"
 #: templates/emails/approval.html
 msgid "You get this email when a task asks for your approval, or when your task is approved or sent back. It follows your choice for “A task is given to me, or an approval concerns me”."
 msgstr "تصلك هذه الرسالة عندما تطلب مهمة موافقتك، أو عند الموافقة على مهمتك أو إعادتها. وهي تتبع اختيارك لـ «إسناد مهمة لي، أو موافقة تخصني»."
+
+#: projects/emails.py
+msgid "Waiting for your approval"
+msgstr "بانتظار موافقتك"
+
+#: projects/emails.py
+msgid "%(count)d waiting for your approval"
+msgstr "%(count)d بانتظار موافقتك"
+
+#: templates/emails/reminder.html
+msgid "You get this email when tasks assigned to you are late or due soon, when tasks in projects you manage are late, or when tasks wait for your approval."
+msgstr "تصلك هذه الرسالة عندما تتأخر مهام مسندة إليك أو يقترب موعدها، أو عندما تتأخر مهام في المشاريع التي تديرها، أو عندما تنتظر مهام موافقتك."

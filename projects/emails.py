@@ -17,7 +17,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
@@ -111,6 +111,23 @@ def reminder_for(person, today):
         return _reminder_for(person, today)
 
 
+def waiting_for_approval_of(person):
+    """Release 1.6: the tasks awaiting approval that this person may approve (Project.can_approve: every project for
+    an admin, the projects they manage or co-manage for the others), in open projects, never archived ones."""
+    waiting = (
+        Task.objects.visible_to(person).not_archived()
+        .filter(status=Task.Status.AWAITING, project__status__in=Project.ACTIVE_STATUSES)
+        .select_related("project", "assignee")
+        .order_by(F("due_date").asc(nulls_last=True), "id")
+    )
+    if person.is_admin:
+        return waiting
+    return waiting.filter(
+        Q(project__manager=person)
+        | Q(project__in=ProjectMember.objects.filter(user=person, is_manager=True).values("project"))
+    )
+
+
 def _reminder_for(person, today):
     open_tasks = (
         Task.objects.visible_to(person).not_archived()  # never a task the person can't open, nor an archived one
@@ -130,6 +147,9 @@ def _reminder_for(person, today):
             | Q(project__in=ProjectMember.objects.filter(user=person, is_manager=True).values("project")),
         ).late(today).exclude(assignee=person)
     )
+    # Release 1.6: for the people who approve (projects/approval.py: admins, managers, co-managers), the tasks waiting
+    # for their approval, due date or not; never an archived one
+    waiting_for_me = list(waiting_for_approval_of(person))
 
     sections = []
     summary = []  # for the subject, like "2 overdue, 1 due soon"
@@ -141,11 +161,12 @@ def _reminder_for(person, today):
             due_soon, False, False, _("%(count)d due soon"),
         ),
         (_("Late in projects you manage"), late_in_my_projects, True, True, _("%(count)d late in your projects")),
+        (_("Waiting for your approval"), waiting_for_me, False, True, _("%(count)d waiting for your approval")),
     ]:
         if not tasks:
             continue
         for task in tasks:
-            task.due_text = describe_due_date(task, today)
+            task.due_text = describe_due_date(task, today) if task.due_date else _("No due date")
         sections.append(Section(title, tasks[:MAX_PER_SECTION], len(tasks), late, show_assignee))
         summary.append(short % {"count": len(tasks)})
 
@@ -154,6 +175,7 @@ def _reminder_for(person, today):
         "person": person,
         "today": today,
         "manages_projects": person.managed_projects.exists(),  # for the last line of the email
+        "approves": bool(waiting_for_me),
         "sections": sections,
         "subject": (
             _("Your tasks: %(summary)s") % {"summary": separator.join(summary)}

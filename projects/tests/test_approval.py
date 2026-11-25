@@ -573,3 +573,59 @@ class LanguageTests(ApprovalTestCase):
         subjects = {email.to[0]: email.subject for email in mail.outbox}
         self.assertEqual(subjects["omar@example.com"], "Approbation demandée : Install the firewall")
         self.assertEqual(subjects["lina@example.com"], "طلب موافقة: Install the firewall")
+
+
+class ApproverReminderTests(ApprovalTestCase):
+    """Item 2 of the clean-up: the daily reminder of the people who approve lists the tasks waiting for them."""
+
+    def setUp(self):
+        self.approval()
+        self.put(AWAITING, by=self.sara)  # Install the firewall, due in 5 days
+        self.no_date = Task.objects.create(project=self.project, title="No date", assignee=self.nadia)
+        self.put(AWAITING, task=self.no_date, by=self.nadia)
+
+    def waiting(self, person):
+        from projects.emails import reminder_for
+
+        reminder = reminder_for(User.objects.get(pk=person.pk), timezone.localdate())
+        sections = {section.title: section for section in reminder["sections"]}
+        section = sections.get("Waiting for your approval")
+        return [task.title for task in section.tasks] if section else [], reminder
+
+    def test_managers_co_managers_and_admins(self):
+        for person in (self.omar, self.lina, self.amina):
+            with self.subTest(person=person.username):
+                titles, reminder = self.waiting(person)
+                self.assertEqual(titles, ["Install the firewall", "No date"])
+                self.assertIn("2 waiting for your approval", reminder["subject"])
+        for person in (self.sara, self.nadia, self.eva, self.karim):
+            with self.subTest(person=person.username):
+                self.assertEqual(self.waiting(person)[0], [])
+
+    def test_only_projects_they_approve_in_and_never_archived(self):
+        from projects.archive import archive_project, archive_task
+
+        elsewhere = Project.objects.create(name="Elsewhere", manager=self.karim, requires_approval=True)
+        other = Task.objects.create(project=elsewhere, title="Elsewhere task", assignee=self.karim)
+        change_status(other, AWAITING, by=self.karim)
+        self.assertNotIn("Elsewhere task", self.waiting(self.omar)[0])
+        self.assertIn("Elsewhere task", self.waiting(self.amina)[0])  # an admin approves everywhere
+        archive_task(Task.objects.get(pk=self.no_date.pk), by=self.omar)
+        self.assertEqual(self.waiting(self.omar)[0], ["Install the firewall"])
+        archive_project(Project.objects.get(pk=self.project.pk), by=self.omar)
+        self.assertEqual(self.waiting(self.omar)[0], [])
+
+    def test_the_email_in_each_language(self):
+        from projects.emails import render_email, reminder_for
+
+        for language, title, footer in (
+                ("en", "Waiting for your approval", "or when tasks wait for your approval"),
+                ("fr", "En attente de votre approbation", "ou quand des tâches attendent votre approbation"),
+                ("ar", "بانتظار موافقتك", "أو عندما تنتظر مهام موافقتك")):
+            with self.subTest(language=language):
+                User.objects.filter(pk=self.omar.pk).update(language=language)
+                omar = User.objects.get(pk=self.omar.pk)
+                text, html = render_email("reminder", reminder_for(omar, timezone.localdate()), language)
+                self.assertIn(title, html)
+                self.assertIn(footer, html)
+                self.assertIn("No date", text)

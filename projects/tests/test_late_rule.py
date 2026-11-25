@@ -177,7 +177,9 @@ class ReminderTests(LateRuleTestCase):
         self.assertEqual(self.titles(self.sara), {"Overdue": {"Plain late"}})
 
     def test_the_manager_sees_the_late_ones_of_his_projects(self):
-        self.assertEqual(self.titles(self.omar), {"Late in projects you manage": {"Asked late", "Plain late"}})
+        self.assertEqual(self.titles(self.omar), {"Late in projects you manage": {"Asked late", "Plain late"},
+                                                  # (since the clean-up: every task waiting for his approval)
+                                                  "Waiting for your approval": {"In time", "Asked late"}})
 
 
 class QueryCountTests(LateRuleTestCase):

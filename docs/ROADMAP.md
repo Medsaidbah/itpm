@@ -203,8 +203,9 @@ SQL). Nothing is deleted, renamed or rewritten.
   list's own query: no query per task (tests count them). A task awaiting approval, past its due date but asked in
   time, shows on My tasks under "Due in the next 7 days", not under "Overdue".
 - Daily reminder (follow-up): a person's own tasks awaiting approval are no longer in their reminder (they can do
-  nothing about them). Approvers: as before, the reminder doesn't ask them to approve; a task awaiting approval is in
-  their "Late in projects you manage" only when it is late by the rule above.
+  nothing about them). The people who approve (admins everywhere, managers and co-managers in their projects) get a
+  "Waiting for your approval" section with every task waiting for them, due date or not, in open projects, never an
+  archived one; a late one also stays in "Late in projects you manage".
 - Subtasks need approval too. Finishing (or approving) the last subtask doesn't touch the main task, as today.
 - The "Awaiting approval" column of the board, the status in the task form and the line of the printed report only
   appear in a project that asks for approval, or while a task awaits it. With the option off, the pages are as before.

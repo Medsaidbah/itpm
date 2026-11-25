@@ -16,7 +16,7 @@
   can't be blocked or changed another way until it is approved or sent back. A task approved later counts as done
   when approval was asked (for the "done on time" figures). Until then it is an open task; it counts as late only if
   approval was asked after its due date, everywhere the app shows late tasks. The daily reminder no longer lists a
-  person's own tasks awaiting approval.
+  person's own tasks awaiting approval; the people who approve get a "Waiting for your approval" section instead.
 - **Archiving.** A project can be archived (by admins and its manager) and a task (by the project's manager,
   co-managers and admins), and restored later. An archived item is read-only and leaves the lists, the board, My
   tasks, the Dashboard, the figures and the reminder; the people who saw it still open it (the project list's new
