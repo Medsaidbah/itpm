@@ -149,6 +149,21 @@ class ArchiveCheckTests(RehearsalTestCase):
         self.assertIn("executive projects-archived 200", output)
 
 
+class RequestCheckTests(RehearsalTestCase):
+    """Release 1.6: after migrating there is no request, and the request pages open."""
+
+    def test_no_request_and_the_pages(self):
+        from projects.models import WorkRequest
+
+        self.assertIn("requests-empty ok", self.run_check("defaults").splitlines())
+        WorkRequest.objects.create(title="A printer", submitted_by=self.sara)
+        self.assertIn("requests-empty 2-rows", self.run_check("defaults").splitlines())  # the request and its version
+        output = self.run_check("pages")
+        for line in ("user requests 200", "user request-new 200", "admin request-queue 200",
+                     "executive request-queue 200"):
+            self.assertIn(line, output)
+
+
 class ProgressCheckTests(RehearsalTestCase):
     """Release 1.4: every project's progress and expected progress, the same before and after migrating."""
 

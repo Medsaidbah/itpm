@@ -55,8 +55,13 @@ class ArchitectureTests(TeamTestCase):
             for node in ast.walk(tree):
                 targets = node.targets if isinstance(node, ast.Assign) else (
                     [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign)) else [])
+                # (also inside "a.status, b.x = ...")
+                targets = [element for target in targets
+                           for element in (target.elts if isinstance(target, ast.Tuple) else [target])]
                 for target in targets:
-                    if isinstance(target, ast.Attribute) and target.attr == "status":
+                    # A request's own status (release 1.6, projects/work_requests.py) isn't a task's
+                    if (isinstance(target, ast.Attribute) and target.attr == "status"
+                            and ast.unparse(target.value) != "work_request"):
                         found.append(f"{relative}:{node.lineno} assigns .status")
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
                     keywords = {kw.arg: kw.value for kw in node.keywords}
@@ -99,7 +104,7 @@ class ArchitectureTests(TeamTestCase):
         self.assertEqual(callers, {
             "projects/views.py:task_status",  # path 1 (also the dialogs and My tasks)
             "projects/views.py:task_move",  # path 2
-            "projects/views.py:task_create",  # path 3
+            "projects/views.py:save_new_task",  # path 3 (the new task form, and accepting a request: release 1.6)
             "projects/views.py:task_edit",  # path 4
             "projects/admin.py:save_model",  # paths 5 and 6 (TaskAdmin; Revert uses it)
             "projects/admin.py:save_formset",  # path 7 (ProjectAdmin's tasks table)

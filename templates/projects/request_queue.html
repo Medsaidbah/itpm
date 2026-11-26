@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Request queue" %} · {% translate "Mchariee" %}{% endblock %}
+{% block nav_request_queue %}active{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <h2 class="page-title">{% translate "Request queue" %}</h2>
+      <div class="text-secondary">
+        {% if can_sort %}{% translate "Every request sent to the IT team. Open one to accept it (it becomes a task) or decline it." %}{% else %}{% translate "Every request sent to the IT team. Your role can only read." %}{% endif %}
+        <span id="waiting-count">{% blocktranslate with count=waiting_count %}Waiting: {{ count }}.{% endblocktranslate %}</span>
+      </div>
+    </div>
+    <div class="col-auto">
+      <form method="get">
+        <select name="state" class="form-select" aria-label="{% translate 'Show' %}" onchange="this.form.submit()">
+          {% for value, label in states %}
+          <option value="{{ value }}" {% if state == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="queue">
+  {% if work_requests %}
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead>
+        <tr>
+          <th>{% translate "Request" %}</th>
+          <th class="d-none d-sm-table-cell">{% translate "Sent by" %}</th>
+          <th class="d-none d-sm-table-cell">{% translate "Sent on" %}</th>
+          <th>{% translate "Status" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for work_request in work_requests %}
+        <tr>
+          <td><a href="{{ work_request.get_absolute_url }}"><bdi>{{ work_request.title }}</bdi></a>{% if work_request.file %} <i class="ti ti-paperclip text-secondary" title="{% translate 'File' %}"></i>{% endif %}</td>
+          <td class="d-none d-sm-table-cell">{{ work_request.submitted_by|default:_("A deleted user") }}</td>
+          <td class="d-none d-sm-table-cell text-secondary text-nowrap">{{ work_request.created_at|date:_("d M Y") }}</td>
+          <td><span class="badge bg-{{ work_request.status_color }}-lt">{{ work_request.shown_status_label }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-secondary text-center py-5"><i class="ti ti-inbox fs-1 d-block mb-2"></i>{% translate "No request here." %}</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -134,6 +134,12 @@
             <li class="nav-item {% block nav_dashboard %}{% endblock %}">
               <a class="nav-link" href="{% url 'dashboard' %}"><i class="ti ti-chart-bar me-2"></i>{% translate "Dashboard" %}</a>
             </li>
+            {# Release 1.6: the queue of requests, sorted by admins, read by executives #}
+            {% if user.sees_everything %}
+            <li class="nav-item {% block nav_request_queue %}{% endblock %}">
+              <a class="nav-link" href="{% url 'request_queue' %}"><i class="ti ti-inbox me-2"></i>{% translate "Request queue" %}</a>
+            </li>
+            {% endif %}
             {# Admins and executives (release 1.2): everyone's contribution in figures #}
             {% if user.sees_everything %}
             <li class="nav-item {% block nav_people %}{% endblock %}">

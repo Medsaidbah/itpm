@@ -537,6 +537,20 @@ def tell_if_joined_team(request, task):
         messages.info(request, _("%(person)s is now in the team of this project.") % {"person": task.assignee})
 
 
+def save_new_task(request, form):
+    """The one way a new task is saved, from a valid TaskForm: the new task form, and (release 1.6) accepting a
+    request (projects/work_requests.py). The status is given by change_status (projects/status.py): it saves the
+    task, its links and the reason it is blocked, together or not at all, with every task rule. Then the page's
+    messages, and the bell and email of the person it is given to."""
+    task = form.save(commit=False)
+    change_status(task, take_new_status(task), by=request.user, reason=form.blocking_reason or "",
+                  expected_end=form.blocking_expected_end, save_related=form.save_m2m)
+    messages.success(request, _('Task "%(title)s" created.') % {"title": task.title})
+    tell_if_joined_team(request, task)
+    tell_new_assignee(request, task, previous_assignee_id=None)
+    return task
+
+
 @login_required
 def task_create(request, project_pk):
     project = get_object_or_404(visible_projects(request), pk=project_pk)
@@ -546,15 +560,7 @@ def task_create(request, project_pk):
     if request.method == "POST":
         form = TaskForm(request.POST, project=project, user=request.user)
         if form.is_valid():
-            task = form.save(commit=False)
-            # The status is given by change_status (projects/status.py): it saves the task, its links and the reason
-            # it is blocked, together or not at all
-            change_status(task, take_new_status(task), by=request.user, reason=form.blocking_reason or "",
-                          expected_end=form.blocking_expected_end, save_related=form.save_m2m)
-            messages.success(request, _('Task "%(title)s" created.') % {"title": task.title})
-            tell_if_joined_team(request, task)
-            tell_new_assignee(request, task, previous_assignee_id=None)
-            return redirect(task)
+            return redirect(save_new_task(request, form))
     else:
         # "Add subtask" links end with ?parent=<number of the main task>
         form = TaskForm(project=project, user=request.user, initial={"parent": request.GET.get("parent")})

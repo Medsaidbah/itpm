@@ -3855,3 +3855,78 @@ msgstr "%(open_count)s من %(limit)s طلبات كحد أقصى بانتظار 
 #: templates/projects/request_list.html
 msgid "What you asked the IT team to do, and where it stands."
 msgstr "ما طلبته من فريق تقنية المعلومات، وأين وصل."
+
+#: projects/forms.py
+msgid "Choose the project the task goes in."
+msgstr "اختر المشروع الذي تنتمي إليه المهمة."
+
+#: projects/forms.py
+msgid "A person outside the project's team joins it."
+msgstr "ينضم إلى فريق المشروع من ليس فيه."
+
+#: projects/forms.py
+msgid "The person who sent the request reads it."
+msgstr "يقرؤه الشخص الذي أرسل الطلب."
+
+#: projects/forms.py
+msgid "Say why the request is declined."
+msgstr "اذكر سبب رفض الطلب."
+
+#: projects/work_requests.py
+msgid "Only admins and executives see the requests of everyone."
+msgstr "لا يرى طلبات الجميع إلا المسؤولون والمديرون التنفيذيون."
+
+#: projects/work_requests.py
+msgid "All requests"
+msgstr "كل الطلبات"
+
+#: projects/work_requests.py
+msgid "Only admins sort the requests."
+msgstr "لا يفرز الطلبات إلا المسؤولون."
+
+#: projects/work_requests.py
+msgid "This request was already sorted."
+msgstr "تم فرز هذا الطلب من قبل."
+
+#: projects/work_requests.py
+#, python-format
+msgid "From the request of %(person)s, sent on %(date)s."
+msgstr "من طلب %(person)s، المرسل في %(date)s."
+
+#: projects/work_requests.py
+#, python-format
+msgid "Request \"%(title)s\" declined."
+msgstr "رُفض الطلب «%(title)s»."
+
+#: templates/base.html
+msgid "Request queue"
+msgstr "قائمة الطلبات"
+
+#: templates/projects/request_detail.html
+msgid "Accept"
+msgstr "قبول"
+
+#: templates/projects/request_detail.html
+msgid "Accept: make it a task"
+msgstr "قبول: تحويله إلى مهمة"
+
+#: templates/projects/request_detail.html
+msgid "Decline"
+msgstr "رفض"
+
+#: templates/projects/request_queue.html
+#, python-format
+msgid "Waiting: %(count)s."
+msgstr "بالانتظار: %(count)s."
+
+#: templates/projects/request_queue.html
+msgid "Every request sent to the IT team. Open one to accept it (it becomes a task) or decline it."
+msgstr "كل الطلبات المرسلة إلى فريق تقنية المعلومات. افتح طلبًا لقبوله (فيصبح مهمة) أو رفضه."
+
+#: templates/projects/request_queue.html
+msgid "Every request sent to the IT team. Your role can only read."
+msgstr "كل الطلبات المرسلة إلى فريق تقنية المعلومات. دورك للقراءة فقط."
+
+#: templates/projects/request_queue.html
+msgid "No request here."
+msgstr "لا يوجد طلب هنا."

@@ -31,24 +31,33 @@
   An admin can delete an archived project or task from its page (after the usual confirmation), from Administration >
   Projects, or in the admin panel (also "Delete selected"); a project or task that isn't archived can't be deleted.
   The project's manager and co-managers no longer delete tasks: they archive them.
+- **Requests to the IT team.** Everyone (except executives) can send a request from "Requests" in the menu: what they
+  need, details, and a file if useful (at most 10 requests waiting at a time). Admins sort them in the "Request queue":
+  they accept one (it becomes a task in the project they choose, with its file) or decline it with a reason. The person
+  who sent it sees only where it stands: New, Accepted, Declined (with the reason) or Done, and is told at each step.
+  Executives read the queue.
 
 ### What MTNIMA needs to know
 
 - **No new settings.** `docker.env` stays exactly as it is.
-- **Two database migrations, `projects/0013` then `projects/0014`.** They apply by themselves when the new version
+- **Three database migrations, `projects/0013`, `projects/0014` then `projects/0015`.** They apply by themselves when the new version
   starts. Nothing is deleted, renamed or rewritten. From 1.4.0 or earlier, the migrations listed under 1.5.0 come first.
   - `projects/0013` adds one column to the projects and to their history (`requires_approval`, false for every
     existing project, so approval is off everywhere). The new task status and the new notification kinds only add
     choices: no SQL, no data changed.
   - `projects/0014` adds two columns to the projects, the tasks and their history (`archived_at`, `archived_by`),
     empty everywhere: nothing is archived.
+  - `projects/0015` creates the requests table and its history (empty), and adds one empty column to the
+    notifications; their rule "about a task or a project" becomes "about a task, a project or a request" (every
+    existing notification meets it).
 - **How to update:** back up the database and the `itpm_media` volume first, keep the 1.5.0 image, then start the new
   image with the same `docker.env` and volumes.
 - **Going back to 1.5.0** works on the same database (it ignores the new column, and the database fills in "off" when
   1.5.0 creates a project), but first settle every task awaiting approval (approve it or send it back): 1.5.0 doesn't
   know that status, and the board and the printed report of its project would fail to open. Approval notifications
   made meanwhile would read there as task assignments. Archived projects and tasks reappear in 1.5.0 as ordinary,
-  editable ones (1.5.0 ignores the new columns); restoring them first avoids surprises.
+  editable ones (1.5.0 ignores the new columns); restoring them first avoids surprises. Requests stay in the database
+  but 1.5.0 has no page for them, and their notifications don't show in its bell.
 
 ## 1.5.0 (2026-11-24)
 

@@ -244,7 +244,8 @@ $defaultLabels = @{
     "taskblocks-empty"  = "no block record made from old data (the new table is empty)";
     "approval-off"      = "no project asks for approval after migrating (the option is off everywhere)";
     "no-awaiting"       = "no task is awaiting approval after migrating (no status changed)";
-    "archived-none"     = "nothing is archived after migrating (no project, task or history row)"
+    "archived-none"     = "nothing is archived after migrating (no project, task or history row)";
+    "requests-empty"    = "no request after migrating (the new tables and the notifications about requests are empty)"
 }
 $defaults = Invoke-Captured run --rm --no-deps web python scripts/rehearsal_checks.py defaults
 foreach ($line in $defaults.Out) {

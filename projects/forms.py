@@ -327,3 +327,33 @@ class WorkRequestForm(BootstrapFormMixin, forms.ModelForm):
 
     def clean_file(self):
         return check_file(self.cleaned_data.get("file"))
+
+
+class AcceptRequestForm(BootstrapFormMixin, forms.Form):
+    """Release 1.6: accepting a request: the task it becomes (projects/work_requests.py). The task form's own rules
+    are checked too, when the task is made."""
+
+    project = forms.ModelChoiceField(
+        queryset=Project.objects.not_archived().order_by("name"), label=_("Project"),
+        error_messages={"required": _("Choose the project the task goes in.")},
+    )
+    title = forms.CharField(max_length=200, label=_("Task"))
+    assignee = forms.ModelChoiceField(queryset=people_who_can_work().order_by("first_name", "last_name", "username"),
+                                      required=False, label=_("Assigned to"), empty_label=_("Unassigned"),
+                                      help_text=_("A person outside the project's team joins it."))
+    due_date = forms.DateField(required=False, label=_("Due date"),
+                               widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    priority = forms.ChoiceField(choices=Task._meta.get_field("priority").choices, initial="medium",
+                                 label=_("Priority"))
+
+
+class DeclineRequestForm(BootstrapFormMixin, forms.Form):
+    reason = forms.CharField(label=_("Reason"), widget=forms.Textarea(attrs={"rows": 3}),
+                             help_text=_("The person who sent the request reads it."),
+                             error_messages={"required": _("Say why the request is declined.")})
+
+    def clean_reason(self):
+        reason = self.cleaned_data["reason"].strip()
+        if not reason:
+            raise forms.ValidationError(_("Say why the request is declined."))
+        return reason

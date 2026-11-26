@@ -117,6 +117,14 @@ def defaults():
                 cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE archived_at IS NOT NULL OR archived_by_id IS NOT NULL")
                 archived += cursor.fetchone()[0]
             print("archived-none", "ok" if archived == 0 else f"{archived}-rows")
+        if "projects_workrequest" in tables:
+            rows = 0
+            for table in ("projects_workrequest", "projects_historicalworkrequest"):
+                cursor.execute(f"SELECT COUNT(*) FROM {table}")
+                rows += cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) FROM projects_notification WHERE work_request_id IS NOT NULL")
+            rows += cursor.fetchone()[0]
+            print("requests-empty", "ok" if rows == 0 else f"{rows}-rows")
 
 
 def describe(response):
@@ -160,6 +168,7 @@ def pages():
         task = Task.objects.visible_to(person).order_by("pk").first()
         addresses = [("home", "/"), ("my-tasks", "/my-tasks/"), ("projects", "/projects/?status=all"),
                      ("projects-archived", "/projects/?status=archived"),  # release 1.6 (empty after migrating)
+                     ("requests", "/requests/"), ("request-new", "/requests/new/"),  # release 1.6
                      ("dashboard", "/dashboard/"), ("activity", "/activity/"), ("notifications", "/notifications/"),
                      ("own-page", f"/people/{person.pk}/"), ("profile", "/profile/")]
         if project:
@@ -172,7 +181,7 @@ def pages():
         if who == "admin":
             addresses += [("administration", "/administration/"), ("admin-users", "/administration/users/"),
                           ("admin-projects", "/administration/projects/"), ("admin-tasks", "/administration/tasks/"),
-                          ("people-overview", "/people/overview/")]
+                          ("people-overview", "/people/overview/"), ("request-queue", "/requests/queue/")]
         for label, address in addresses:
             print(who, label, describe(client.get(address)))
     if "executive" in User.Role.values:  # release 1.2 and later
@@ -212,7 +221,7 @@ def executive_pages():
         task = Task.objects.order_by("pk").first()
         other = User.objects.filter(is_active=True).exclude(pk=executive.pk).order_by("pk").first()
         reads = [("home", "/"), ("my-tasks", "/my-tasks/"), ("projects", "/projects/?status=all"),
-                 ("projects-archived", "/projects/?status=archived"),
+                 ("projects-archived", "/projects/?status=archived"), ("request-queue", "/requests/queue/"),
                  ("dashboard", "/dashboard/"), ("activity", "/activity/"), ("notifications", "/notifications/"),
                  ("own-page", f"/people/{executive.pk}/"), ("profile", "/profile/"),
                  ("people-overview", "/people/overview/"), ("projects-excel", "/projects/export.xlsx")]

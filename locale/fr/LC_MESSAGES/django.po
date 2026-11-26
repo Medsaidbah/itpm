@@ -3683,3 +3683,78 @@ msgstr "%(open_count)s demandes sur %(limit)s au plus en attente de tri."
 #: templates/projects/request_list.html
 msgid "What you asked the IT team to do, and where it stands."
 msgstr "Ce que vous avez demandé à l'équipe informatique, et où cela en est."
+
+#: projects/forms.py
+msgid "Choose the project the task goes in."
+msgstr "Choisissez le projet de la tâche."
+
+#: projects/forms.py
+msgid "A person outside the project's team joins it."
+msgstr "Une personne hors de l'équipe du projet la rejoint."
+
+#: projects/forms.py
+msgid "The person who sent the request reads it."
+msgstr "La personne qui a envoyé la demande la lit."
+
+#: projects/forms.py
+msgid "Say why the request is declined."
+msgstr "Dites pourquoi la demande est refusée."
+
+#: projects/work_requests.py
+msgid "Only admins and executives see the requests of everyone."
+msgstr "Seuls les administrateurs et les dirigeants voient les demandes de tout le monde."
+
+#: projects/work_requests.py
+msgid "All requests"
+msgstr "Toutes les demandes"
+
+#: projects/work_requests.py
+msgid "Only admins sort the requests."
+msgstr "Seuls les administrateurs trient les demandes."
+
+#: projects/work_requests.py
+msgid "This request was already sorted."
+msgstr "Cette demande a déjà été triée."
+
+#: projects/work_requests.py
+#, python-format
+msgid "From the request of %(person)s, sent on %(date)s."
+msgstr "D'après la demande de %(person)s, envoyée le %(date)s."
+
+#: projects/work_requests.py
+#, python-format
+msgid "Request \"%(title)s\" declined."
+msgstr "Demande « %(title)s » refusée."
+
+#: templates/base.html
+msgid "Request queue"
+msgstr "File des demandes"
+
+#: templates/projects/request_detail.html
+msgid "Accept"
+msgstr "Accepter"
+
+#: templates/projects/request_detail.html
+msgid "Accept: make it a task"
+msgstr "Accepter : en faire une tâche"
+
+#: templates/projects/request_detail.html
+msgid "Decline"
+msgstr "Refuser"
+
+#: templates/projects/request_queue.html
+#, python-format
+msgid "Waiting: %(count)s."
+msgstr "En attente : %(count)s."
+
+#: templates/projects/request_queue.html
+msgid "Every request sent to the IT team. Open one to accept it (it becomes a task) or decline it."
+msgstr "Toutes les demandes envoyées à l'équipe informatique. Ouvrez-en une pour l'accepter (elle devient une tâche) ou la refuser."
+
+#: templates/projects/request_queue.html
+msgid "Every request sent to the IT team. Your role can only read."
+msgstr "Toutes les demandes envoyées à l'équipe informatique. Votre rôle ne permet que la lecture."
+
+#: templates/projects/request_queue.html
+msgid "No request here."
+msgstr "Aucune demande ici."
