@@ -262,6 +262,9 @@ As built (`projects/archive.py`, the one place for these rules):
   `projects/archive.py` are the only code that deletes them, and a guard refuses deleting anything not archived,
   whatever the path; `projects/tests/test_status.py` fails if other code deletes a project or a task.
 
-## Later decisions
+## Decided later
 
-- Activity page: any teammate can see a person's actions in shared projects; decide whether to restrict it.
+- Activity page (decided by the product owner on 2026-11-25): it stays as it is. Any teammate sees a person's
+  actions in the projects they share; nothing is restricted.
+
+No decision is open.
