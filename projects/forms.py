@@ -6,10 +6,20 @@ from django.utils.translation import gettext_lazy as _
 from accounts.models import User, people_who_can_work
 
 from .blocking import BlockingReasonForm
-from .models import Attachment, Comment, Project, Task
+from .models import Attachment, Comment, Project, Task, WorkRequest
 
 # The largest file people can upload, in megabytes
 MAX_UPLOAD_MB = 10
+
+
+def check_file(file):
+    """The rule for every uploaded file (a task's files and, release 1.6, a request's): any kind of file, up to
+    MAX_UPLOAD_MB. The pages give files out as downloads (and show only PDFs and pictures, read from their content)."""
+    if file and file.size > MAX_UPLOAD_MB * 1024 * 1024:
+        raise forms.ValidationError(
+            gettext("This file is too big: files can be up to %(size)s MB.") % {"size": MAX_UPLOAD_MB}
+        )
+    return file
 
 
 class BootstrapFormMixin:
@@ -301,9 +311,19 @@ class AttachmentForm(BootstrapFormMixin, forms.ModelForm):
         error_messages = {"file": {"required": _("Choose a file before clicking Upload.")}}
 
     def clean_file(self):
-        file = self.cleaned_data["file"]
-        if file.size > MAX_UPLOAD_MB * 1024 * 1024:
-            raise forms.ValidationError(
-                gettext("This file is too big: files can be up to %(size)s MB.") % {"size": MAX_UPLOAD_MB}
-            )
-        return file
+        return check_file(self.cleaned_data["file"])
+
+
+class WorkRequestForm(BootstrapFormMixin, forms.ModelForm):
+    """Release 1.6: a new request (projects/work_requests.py). Its file follows the rule of a task's files."""
+
+    class Meta:
+        model = WorkRequest
+        fields = ["title", "description", "file"]
+        labels = {"title": _("What do you need?"), "description": _("Details"), "file": _("File (optional)")}
+        help_texts = {"description": _("Say what you need, for whom, and by when if it matters.")}
+        widgets = {"description": forms.Textarea(attrs={"rows": 5})}
+        error_messages = {"title": {"required": _("Say in a few words what you need.")}}
+
+    def clean_file(self):
+        return check_file(self.cleaned_data.get("file"))

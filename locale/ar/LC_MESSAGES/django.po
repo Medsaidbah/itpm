@@ -3635,3 +3635,223 @@ msgstr "%(count)d بانتظار موافقتك"
 #: templates/emails/reminder.html
 msgid "You get this email when tasks assigned to you are late or due soon, when tasks in projects you manage are late, or when tasks wait for your approval."
 msgstr "تصلك هذه الرسالة عندما تتأخر مهام مسندة إليك أو يقترب موعدها، أو عندما تتأخر مهام في المشاريع التي تديرها، أو عندما تنتظر مهام موافقتك."
+
+#: projects/emails.py
+#, python-format
+msgid "New request: %(title)s"
+msgstr "طلب جديد: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(person)s sent the request “%(title)s”."
+msgstr "أرسل %(person)s الطلب «%(title)s»."
+
+#: projects/emails.py
+msgid "Open it to accept it (it becomes a task) or decline it."
+msgstr "افتحه لقبوله (فيصبح مهمة) أو رفضه."
+
+#: projects/emails.py
+#, python-format
+msgid "Request accepted: %(title)s"
+msgstr "قُبل الطلب: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s accepted your request “%(title)s”."
+msgstr "قبل %(actor)s طلبك «%(title)s»."
+
+#: projects/emails.py
+msgid "The IT team will do it. You will be told when it is done."
+msgstr "سينجزه فريق تقنية المعلومات. سيتم إبلاغك عند إنجازه."
+
+#: projects/emails.py
+#, python-format
+msgid "Request declined: %(title)s"
+msgstr "رُفض الطلب: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s declined your request “%(title)s”."
+msgstr "رفض %(actor)s طلبك «%(title)s»."
+
+#: projects/emails.py
+#, python-format
+msgid "Request done: %(title)s"
+msgstr "أُنجز الطلب: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "Your request “%(title)s” is done."
+msgstr "أُنجز طلبك «%(title)s»."
+
+#: projects/forms.py
+msgid "Details"
+msgstr "التفاصيل"
+
+#: projects/forms.py
+msgid "File (optional)"
+msgstr "ملف (اختياري)"
+
+#: projects/forms.py
+msgid "What do you need?"
+msgstr "ماذا تحتاج؟"
+
+#: projects/forms.py
+msgid "Say what you need, for whom, and by when if it matters."
+msgstr "اذكر ما تحتاجه، ولمن، ومتى إن كان ذلك مهمًا."
+
+#: projects/forms.py
+msgid "Say in a few words what you need."
+msgstr "اذكر في كلمات قليلة ما تحتاجه."
+
+#: projects/models.py
+msgid "Accepted"
+msgstr "مقبول"
+
+#: projects/models.py
+msgid "Declined"
+msgstr "مرفوض"
+
+#: projects/models.py
+msgid "A new request was sent"
+msgstr "أُرسل طلب جديد"
+
+#: projects/models.py
+msgid "Your request was accepted"
+msgstr "قُبل طلبك"
+
+#: projects/models.py
+msgid "Your request was declined"
+msgstr "رُفض طلبك"
+
+#: projects/models.py
+msgid "Your request is done"
+msgstr "أُنجز طلبك"
+
+#: projects/work_requests.py
+#, python-format
+msgid "Request \"%(title)s\" sent. The IT team will sort it."
+msgstr "أُرسل الطلب «%(title)s». سيقوم فريق تقنية المعلومات بفرزه."
+
+#: projects/work_requests.py
+#, python-format
+msgid "You already have %(limit)s requests waiting to be sorted. Send a new one once one of them is sorted."
+msgstr "لديك بالفعل %(limit)s طلبات بانتظار الفرز. أرسل طلبًا جديدًا بعد فرز أحدها."
+
+#: projects/work_requests.py
+msgid "This request has no file."
+msgstr "لا يحتوي هذا الطلب على ملف."
+
+#: templates/base.html
+msgid "Requests"
+msgstr "الطلبات"
+
+#: templates/emails/request_event.html
+msgid "Open the request"
+msgstr "فتح الطلب"
+
+#: templates/emails/request_event.html
+msgid "Reason"
+msgstr "السبب"
+
+#: templates/emails/request_event.html
+msgid "You get this email when a request is sent to the IT team, or when yours is accepted, declined or done."
+msgstr "تصلك هذه الرسالة عندما يُرسل طلب إلى فريق تقنية المعلومات، أو عند قبول طلبك أو رفضه أو إنجازه."
+
+#: templates/emails/request_event.txt
+#, python-format
+msgid "Open the request: %(link)s"
+msgstr "فتح الطلب: %(link)s"
+
+#: templates/emails/request_event.txt
+#, python-format
+msgid "Reason: %(reason)s"
+msgstr "السبب: %(reason)s"
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(person)s</bdi> sent the request “<bdi>%(title)s</bdi>”."
+msgstr "أرسل <bdi>%(person)s</bdi> الطلب «<bdi>%(title)s</bdi>»."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "Your request “<bdi>%(title)s</bdi>” is done."
+msgstr "أُنجز طلبك «<bdi>%(title)s</bdi>»."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "Your request “<bdi>%(title)s</bdi>” was accepted."
+msgstr "قُبل طلبك «<bdi>%(title)s</bdi>»."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "Your request “<bdi>%(title)s</bdi>” was declined."
+msgstr "رُفض طلبك «<bdi>%(title)s</bdi>»."
+
+#: templates/projects/request_detail.html
+#, python-format
+msgid "Accepted on %(date)s: the IT team is doing it."
+msgstr "قُبل في %(date)s: فريق تقنية المعلومات ينجزه."
+
+#: templates/projects/request_detail.html
+#, python-format
+msgid "Declined on %(date)s by %(person)s."
+msgstr "رُفض في %(date)s من قِبل %(person)s."
+
+#: templates/projects/request_detail.html
+msgid "Done: the IT team finished it."
+msgstr "أُنجز: أنهاه فريق تقنية المعلومات."
+
+#: templates/projects/request_detail.html
+msgid "My requests"
+msgstr "طلباتي"
+
+#: templates/projects/request_detail.html
+msgid "Request"
+msgstr "طلب"
+
+#: templates/projects/request_detail.html
+msgid "Sent by"
+msgstr "أرسله"
+
+#: templates/projects/request_detail.html
+msgid "Sent on"
+msgstr "تاريخ الإرسال"
+
+#: templates/projects/request_detail.html
+msgid "Waiting to be sorted by the IT team."
+msgstr "بانتظار الفرز من فريق تقنية المعلومات."
+
+#: templates/projects/request_detail.html
+msgid "Where it stands"
+msgstr "أين وصل"
+
+#: templates/projects/request_form.html
+#, python-format
+msgid "Any kind of file, up to %(max_upload_mb)s MB."
+msgstr "أي نوع من الملفات، حتى %(max_upload_mb)s ميغابايت."
+
+#: templates/projects/request_form.html
+msgid "Ask the IT team for something. An admin sorts every request: it becomes a task, or it is declined with a reason. You see where it stands under My requests."
+msgstr "اطلب شيئًا من فريق تقنية المعلومات. يفرز مسؤول كل طلب: يصبح مهمة، أو يُرفض مع ذكر السبب. ترى أين وصل في «طلباتي»."
+
+#: templates/projects/request_form.html
+msgid "New request"
+msgstr "طلب جديد"
+
+#: templates/projects/request_form.html
+msgid "Send the request"
+msgstr "إرسال الطلب"
+
+#: templates/projects/request_list.html
+msgid "You haven't sent any request yet."
+msgstr "لم ترسل أي طلب بعد."
+
+#: templates/projects/request_list.html
+#, python-format
+msgid "%(open_count)s of at most %(limit)s requests waiting to be sorted."
+msgstr "%(open_count)s من %(limit)s طلبات كحد أقصى بانتظار الفرز."
+
+#: templates/projects/request_list.html
+msgid "What you asked the IT team to do, and where it stands."
+msgstr "ما طلبته من فريق تقنية المعلومات، وأين وصل."

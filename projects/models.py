@@ -770,6 +770,78 @@ def delete_attachment_file(sender, instance, **kwargs):
         transaction.on_commit(lambda: storage.delete(name))
 
 
+class WorkRequestQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        """Release 1.6 (requests): a person sees their own requests; admins and executives see them all."""
+        if not user.is_authenticated:
+            return self.none()
+        if user.sees_everything:
+            return self
+        return self.filter(submitted_by=user)
+
+
+class WorkRequest(models.Model):
+    """Release 1.6: a request someone sends to the IT team (projects/work_requests.py). Admins sort them in one
+    queue: a request is accepted (it becomes a task in a project) or declined (with a reason). The person who sent it
+    only sees its status: New, Accepted, Declined, or Done once its task is done."""
+
+    class Status(models.TextChoices):
+        NEW = "new", gettext_lazy("New")
+        ACCEPTED = "accepted", gettext_lazy("Accepted")
+        DECLINED = "declined", gettext_lazy("Declined")
+
+    # "done" isn't saved: an accepted request whose task is done (shown_status)
+    STATUS_COLORS = {"new": "blue", "accepted": "purple", "declined": "secondary", "done": "green"}
+
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    file = models.FileField(upload_to="requests/%Y/%m/", blank=True)  # the same rules as a task's files
+    submitted_by = models.ForeignKey(  # empty if that account is ever deleted (the app deactivates people instead)
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="work_requests"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW, db_default=Status.NEW)
+    handled_by = models.ForeignKey(  # the admin who accepted or declined it
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    handled_at = models.DateTimeField(null=True, blank=True)
+    decline_reason = models.TextField(blank=True, default="", db_default="")
+    task = models.OneToOneField(  # the task it became; empty if that task is ever deleted
+        Task, null=True, blank=True, on_delete=models.SET_NULL, related_name="work_request"
+    )
+
+    objects = WorkRequestQuerySet.as_manager()
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        return reverse("request_detail", args=[self.pk])
+
+    @property
+    def shown_status(self):
+        """What the person who sent it sees: "new", "accepted", "declined" or "done" (its task is done)."""
+        if self.status == self.Status.ACCEPTED and self.task is not None and self.task.status == Task.Status.DONE:
+            return "done"
+        return self.status
+
+    @property
+    def shown_status_label(self):
+        return Task.Status.DONE.label if self.shown_status == "done" else self.get_status_display()
+
+    @property
+    def status_color(self):
+        return self.STATUS_COLORS.get(self.shown_status, "secondary")
+
+    @property
+    def filename(self):
+        return os.path.basename(self.file.name) if self.file else ""
+
+
 class Notification(models.Model):
     """A short message for one person, shown under the bell in the top bar (Stage 19).
     Only the text's ingredients are saved (what happened, to which task, who did it): the words are
@@ -785,6 +857,11 @@ class Notification(models.Model):
         CO_MANAGER_ENDED = "co_manager_ended", gettext_lazy("Your manager role in a project was taken away")
         # About a task again (Step 24): the last task it was waiting for is done
         UNBLOCKED = "unblocked", gettext_lazy("A task you were waiting for is done")
+        # Release 1.6 (requests): a new request (to the admins); yours was accepted, declined or done
+        REQUEST_NEW = "request_new", gettext_lazy("A new request was sent")
+        REQUEST_ACCEPTED = "request_accepted", gettext_lazy("Your request was accepted")
+        REQUEST_DECLINED = "request_declined", gettext_lazy("Your request was declined")
+        REQUEST_DONE = "request_done", gettext_lazy("Your request is done")
         # Release 1.6, about a task: approval was asked (to the managers), it was approved or sent back (to its person)
         APPROVAL_ASKED = "approval_asked", gettext_lazy("A task awaits your approval")
         APPROVED = "approved", gettext_lazy("Your task was approved")
@@ -799,6 +876,10 @@ class Notification(models.Model):
     project = models.ForeignKey(
         Project, null=True, blank=True, on_delete=models.CASCADE, related_name="notifications"
     )
+    # Release 1.6: about a request (the request kinds)
+    work_request = models.ForeignKey(
+        WorkRequest, null=True, blank=True, on_delete=models.CASCADE, related_name="notifications"
+    )
     actor = models.ForeignKey(  # who did it; empty if that account no longer exists
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -808,10 +889,12 @@ class Notification(models.Model):
     class Meta:
         ordering = ["-created_at", "-id"]
         indexes = [models.Index(fields=["recipient", "read_at"])]
-        constraints = [  # about a task or about a project: exactly one of the two
+        constraints = [  # about a task, a project or (release 1.6) a request: exactly one of them
             models.CheckConstraint(
-                condition=Q(task__isnull=False, project__isnull=True) | Q(task__isnull=True, project__isnull=False),
-                name="notification_task_or_project",
+                condition=Q(task__isnull=False, project__isnull=True, work_request__isnull=True)
+                | Q(task__isnull=True, project__isnull=False, work_request__isnull=True)
+                | Q(task__isnull=True, project__isnull=True, work_request__isnull=False),
+                name="notification_task_project_or_request",
             )
         ]
 
@@ -827,12 +910,14 @@ class Notification(models.Model):
 
     @property
     def target(self):
-        """What a click opens: the task, or the project."""
-        return self.task or self.project
+        """What a click opens: the task, the project or (release 1.6) the request."""
+        return self.task or self.project or self.work_request
 
     @property
     def project_of_target(self):
-        """The project the notification is about (a task's project for a task notification)."""
+        """The project the notification is about (a task's project for a task notification); None for a request."""
+        if self.work_request_id:
+            return None
         return self.project or self.task.project
 
     @classmethod
@@ -840,7 +925,8 @@ class Notification(models.Model):
         """What this person may see: their own notifications, about tasks or projects they can still see
         (someone taken out of a team no longer gets a link to a project they can't open)."""
         return cls.objects.filter(
-            Q(task__in=Task.objects.visible_to(user)) | Q(project__in=Project.objects.visible_to(user)),
+            Q(task__in=Task.objects.visible_to(user)) | Q(project__in=Project.objects.visible_to(user))
+            | Q(work_request__in=WorkRequest.objects.visible_to(user)),
             recipient=user,
         )
 

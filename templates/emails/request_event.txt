@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=person.first_name|default:person.username %}Hello {{ name }},{% endblocktranslate %}
+
+{{ headline }}
+{% if detail %}{{ detail }}
+{% endif %}{% if reason %}
+{% blocktranslate %}Reason: {{ reason }}{% endblocktranslate %}
+{% endif %}
+{% blocktranslate with link=site_url|add:work_request.get_absolute_url %}Open the request: {{ link }}{% endblocktranslate %}
+
+--
+{% translate "Mchariee" %}
+{% endautoescape %}

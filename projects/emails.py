@@ -389,3 +389,59 @@ def email_approval(kind, task, person, actor, reason=""):
         logger.exception("Couldn't send the approval email (%s) to %s", kind, person.email)
         return False
     return True
+
+
+# ---------- Requests (release 1.6) ----------
+
+
+def request_event_texts(kind, work_request, actor):
+    """The subject, the sentence and the explanation of a request email, in the current language.
+    Call it inside translation.override(...)."""
+    names = {"actor": actor or _("A deleted user"), "title": work_request.title,
+             "person": work_request.submitted_by or _("A deleted user")}
+    if kind == Notification.Kind.REQUEST_NEW:
+        return (
+            _("New request: %(title)s") % names,
+            _("%(person)s sent the request “%(title)s”.") % names,
+            _("Open it to accept it (it becomes a task) or decline it."),
+        )
+    if kind == Notification.Kind.REQUEST_ACCEPTED:
+        return (
+            _("Request accepted: %(title)s") % names,
+            _("%(actor)s accepted your request “%(title)s”.") % names,
+            _("The IT team will do it. You will be told when it is done."),
+        )
+    if kind == Notification.Kind.REQUEST_DECLINED:
+        return (
+            _("Request declined: %(title)s") % names,
+            _("%(actor)s declined your request “%(title)s”.") % names,
+            "",
+        )
+    return (  # REQUEST_DONE
+        _("Request done: %(title)s") % names,
+        _("Your request “%(title)s” is done.") % names,
+        "",
+    )
+
+
+def email_request_event(kind, work_request, person, actor, reason=""):
+    """Tells someone by email about a request (new, accepted, declined with the reason, done). These emails have no
+    choice of their own. Returns False if the email couldn't be sent (the change and the bell entry are saved)."""
+    if not person.email:
+        return True
+    language = email_language(person)
+    try:
+        with translation.override(language):
+            subject, headline, detail = request_event_texts(kind, work_request, actor)
+        send_email(
+            person.email,
+            subject,
+            "request_event",
+            {"work_request": work_request, "person": person, "headline": headline, "detail": detail,
+             "reason": reason},
+            language,
+        )
+    except Exception:  # like a mail server that is down or refuses the email
+        logger.exception("Couldn't send the request email (%s) to %s", kind, person.email)
+        return False
+    return True

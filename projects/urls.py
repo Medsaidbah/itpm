@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import activity, emails, notifications, reports, views
+from . import activity, emails, notifications, reports, views, work_requests
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -10,6 +10,11 @@ urlpatterns = [
     path("notifications/", notifications.notification_list, name="notification_list"),
     path("notifications/read-all/", notifications.notification_read_all, name="notification_read_all"),
     path("notifications/<int:pk>/", notifications.notification_open, name="notification_open"),
+    # Release 1.6: requests (projects/work_requests.py)
+    path("requests/", work_requests.request_list, name="request_list"),
+    path("requests/new/", work_requests.request_new, name="request_new"),
+    path("requests/<int:pk>/", work_requests.request_detail, name="request_detail"),
+    path("requests/<int:pk>/file/", work_requests.request_file, name="request_file"),
     path("reminders/preview/", emails.reminder_preview, name="reminder_preview"),
     path("projects/", views.project_list, name="project_list"),
     path("projects/new/", views.project_create, name="project_create"),
