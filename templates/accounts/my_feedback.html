@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "My feedback" %} · {% translate "Mchariee" %}{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <h2 class="page-title">{% translate "My feedback" %}</h2>
+      <div class="text-secondary">{% translate "What you told the administrators with your name, whether they read it, and their replies. Feedback sent without a name isn't listed: nobody can reply to it." %}</div>
+    </div>
+    <div class="col-auto">
+      <a href="{% url 'feedback' %}" class="btn btn-primary"><i class="ti ti-message-star me-2"></i>{% translate "Give feedback" %}</a>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="my-feedback">
+  {% if notes %}
+  <div class="list-group list-group-flush">
+    {% for note in notes %}
+    <div class="list-group-item" id="feedback-{{ note.pk }}">
+      <div class="mb-1">
+        <span class="text-nowrap" title="{{ note.get_rating_display }}">{% for i in "12345" %}<span class="{% if forloop.counter <= note.rating %}text-yellow{% else %}text-secondary opacity-50{% endif %}" aria-hidden="true">★</span>{% endfor %}<span class="visually-hidden">{{ note.rating }}/5</span></span>
+        <span class="badge bg-blue-lt ms-2">{{ note.get_kind_display }}</span>
+        {% if note.state == "answered" %}<span class="badge bg-green-lt ms-1">{% translate "Answered" %}</span>{% elif note.state == "read" %}<span class="badge bg-secondary-lt ms-1">{% translate "Read" %}</span>{% else %}<span class="badge bg-yellow-lt ms-1">{% translate "Not read yet" %}</span>{% endif %}
+        <span class="text-secondary small ms-1">{{ note.created_at|date:_("d M Y") }}</span>
+      </div>
+      {% if note.message %}<div class="text-break" style="white-space: pre-line">{{ note.message }}</div>{% endif %}
+      {% if note.file %}<div class="small mt-1"><a href="{% url 'feedback_file' note.pk %}"><i class="ti ti-paperclip"></i> <bdi>{{ note.filename }}</bdi></a></div>{% endif %}
+      {% if note.reply %}
+      <div class="mt-2 p-2 rounded bg-green-lt">
+        <div class="small text-secondary">{% blocktranslate with name=note.replied_by|default:_("an admin") date=note.replied_at|date:_("d M Y") %}Reply by <bdi>{{ name }}</bdi>, {{ date }}{% endblocktranslate %}</div>
+        <div class="text-break" style="white-space: pre-line">{{ note.reply }}</div>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card-body text-secondary text-center py-5"><i class="ti ti-message-star fs-1 d-block mb-2"></i>{% translate "You haven't sent feedback with your name yet." %}</div>
+  {% endif %}
+</div>
+{% endblock %}

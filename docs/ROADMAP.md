@@ -326,6 +326,13 @@ Asked by the owner, built with the recommended defaults, on branch `v1.6`, not r
   do / In progress, reordering cards, comments, file uploads or the edit forms (their Save button is the step). The
   delete pages and the blocking and send-back dialogs stay as they are. Without JavaScript the actions go through: the
   server's rules don't change.
+- **Feedback** (**Done**). A "Feedback" button in the top bar of every page (not for external accounts), besides the
+  user menu's item. A remark can carry a file (a screenshot; the task files' rule). Every admin gets a bell entry for
+  each new remark (not the sender). Admins reply in Administration > Feedback (replying marks it read); the author
+  gets a bell entry and an email, and reads the reply under "My feedback" (their remarks sent with their name, with
+  "Not read yet", "Read" or "Answered"). Feedback sent without a name gets no reply: nobody would read it.
+  `accounts/0010` adds the file and the reply (text, who, when) to the feedback table; the notifications' new column
+  for feedback is in `projects/0015` (rewritten before any release).
 
 ## Decided later
 

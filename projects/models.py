@@ -770,6 +770,12 @@ def delete_attachment_file(sender, instance, **kwargs):
         transaction.on_commit(lambda: storage.delete(name))
 
 
+def get_feedback_model():
+    from django.apps import apps
+
+    return apps.get_model("accounts", "Feedback")
+
+
 class TicketQuerySet(models.QuerySet):
     def visible_to(self, user):
         """Release 1.6 (tickets): a person sees the tickets they opened; admins and executives see them all."""
@@ -862,6 +868,9 @@ class Notification(models.Model):
         TICKET_NEW = "ticket_new", gettext_lazy("A new ticket was opened")
         TICKET_CONVERTED = "ticket_converted", gettext_lazy("A task was made from your ticket")
         TICKET_CLOSED = "ticket_closed", gettext_lazy("Your ticket was closed")
+        # Release 1.6 (feedback): new feedback (to the admins); an admin replied to yours
+        FEEDBACK_NEW = "feedback_new", gettext_lazy("New feedback was sent")
+        FEEDBACK_REPLY = "feedback_reply", gettext_lazy("An admin replied to your feedback")
         # Release 1.6, about a task: approval was asked (to the managers), it was approved or sent back (to its person)
         APPROVAL_ASKED = "approval_asked", gettext_lazy("A task awaits your approval")
         APPROVED = "approved", gettext_lazy("Your task was approved")
@@ -878,6 +887,10 @@ class Notification(models.Model):
     )
     # Release 1.6: about a ticket (the ticket kinds)
     ticket = models.ForeignKey(Ticket, null=True, blank=True, on_delete=models.CASCADE, related_name="notifications")
+    # Release 1.6: about feedback (the feedback kinds)
+    feedback = models.ForeignKey(
+        "accounts.Feedback", null=True, blank=True, on_delete=models.CASCADE, related_name="notifications"
+    )
     actor = models.ForeignKey(  # who did it; empty if that account no longer exists
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -887,12 +900,13 @@ class Notification(models.Model):
     class Meta:
         ordering = ["-created_at", "-id"]
         indexes = [models.Index(fields=["recipient", "read_at"])]
-        constraints = [  # about a task, a project or (release 1.6) a ticket: exactly one of them
+        constraints = [  # about a task, a project or (release 1.6) a ticket or feedback: exactly one of them
             models.CheckConstraint(
-                condition=Q(task__isnull=False, project__isnull=True, ticket__isnull=True)
-                | Q(task__isnull=True, project__isnull=False, ticket__isnull=True)
-                | Q(task__isnull=True, project__isnull=True, ticket__isnull=False),
-                name="notification_task_project_or_ticket",
+                condition=Q(task__isnull=False, project__isnull=True, ticket__isnull=True, feedback__isnull=True)
+                | Q(task__isnull=True, project__isnull=False, ticket__isnull=True, feedback__isnull=True)
+                | Q(task__isnull=True, project__isnull=True, ticket__isnull=False, feedback__isnull=True)
+                | Q(task__isnull=True, project__isnull=True, ticket__isnull=True, feedback__isnull=False),
+                name="notification_about_one_thing",
             )
         ]
 
@@ -908,13 +922,17 @@ class Notification(models.Model):
 
     @property
     def target(self):
-        """What a click opens: the task, the project or (release 1.6) the ticket."""
+        """What a click opens: the task, the project or (release 1.6) the ticket, or the address of the feedback
+        page (Administration's list for a new remark, "My feedback" for a reply)."""
+        if self.feedback_id:
+            return reverse("admin_feedback") if self.kind == self.Kind.FEEDBACK_NEW else reverse("my_feedback")
         return self.task or self.project or self.ticket
 
     @property
     def project_of_target(self):
-        """The project the notification is about (a task's project for a task notification); None for a ticket."""
-        if self.ticket_id:
+        """The project the notification is about (a task's project for a task notification); None for a ticket or
+        feedback."""
+        if self.ticket_id or self.feedback_id:
             return None
         return self.project or self.task.project
 
@@ -924,7 +942,8 @@ class Notification(models.Model):
         (someone taken out of a team no longer gets a link to a project they can't open)."""
         return cls.objects.filter(
             Q(task__in=Task.objects.visible_to(user)) | Q(project__in=Project.objects.visible_to(user))
-            | Q(ticket__in=Ticket.objects.visible_to(user)),
+            | Q(ticket__in=Ticket.objects.visible_to(user))
+            | Q(feedback__in=get_feedback_model().visible_to(user)),
             recipient=user,
         )
 

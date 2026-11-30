@@ -4084,3 +4084,110 @@ msgstr "Fermer ce ticket ?"
 #: templates/projects/ticket_detail.html
 msgid "Yes, close it"
 msgstr "Oui, le fermer"
+
+#: accounts/forms.py
+msgid "A screenshot or a file (optional)"
+msgstr "Une capture d'écran ou un fichier (facultatif)"
+
+#: accounts/forms.py
+msgid "Reply"
+msgstr "Répondre"
+
+#: accounts/forms.py
+msgid "Write the reply first."
+msgstr "Écrivez d'abord la réponse."
+
+#: accounts/views.py
+msgid "This remark has no file."
+msgstr "Cette remarque n'a pas de fichier."
+
+#: administration/views.py
+msgid "This feedback was sent without a name: nobody can read a reply."
+msgstr "Cet avis a été envoyé sans nom : personne ne peut lire une réponse."
+
+#: administration/views.py
+#, python-format
+msgid "Reply sent to %(person)s."
+msgstr "Réponse envoyée à %(person)s."
+
+#: administration/views.py
+#, python-format
+msgid "The reply is saved, but the email to %(person)s couldn't be sent."
+msgstr "La réponse est enregistrée, mais l'e-mail à %(person)s n'a pas pu être envoyé."
+
+#: projects/emails.py
+msgid "A reply to your feedback"
+msgstr "Une réponse à votre avis"
+
+#: projects/models.py
+msgid "New feedback was sent"
+msgstr "Un nouvel avis a été envoyé"
+
+#: projects/models.py
+msgid "An admin replied to your feedback"
+msgstr "Un administrateur a répondu à votre avis"
+
+#: templates/accounts/feedback.html
+msgid "My feedback and the replies"
+msgstr "Mes avis et les réponses"
+
+#: templates/accounts/my_feedback.html
+msgid "What you told the administrators with your name, whether they read it, and their replies. Feedback sent without a name isn't listed: nobody can reply to it."
+msgstr "Ce que vous avez dit aux administrateurs avec votre nom, s'ils l'ont lu, et leurs réponses. Les avis envoyés sans nom ne sont pas listés : personne ne peut y répondre."
+
+#: templates/accounts/my_feedback.html
+msgid "You haven't sent feedback with your name yet."
+msgstr "Vous n'avez pas encore envoyé d'avis avec votre nom."
+
+#: templates/accounts/my_feedback.html
+msgid "Answered"
+msgstr "Répondu"
+
+#: templates/accounts/my_feedback.html
+msgid "My feedback"
+msgstr "Mes avis"
+
+#: templates/accounts/my_feedback.html
+msgid "Not read yet"
+msgstr "Pas encore lu"
+
+#: templates/accounts/my_feedback.html
+msgid "Read"
+msgstr "Lu"
+
+#: templates/accounts/my_feedback.html
+#, python-format
+msgid "Reply by <bdi>%(name)s</bdi>, %(date)s"
+msgstr "Réponse de <bdi>%(name)s</bdi>, %(date)s"
+
+#: templates/administration/feedback_list.html
+msgid "Write a reply…"
+msgstr "Écrire une réponse…"
+
+#: templates/emails/feedback_reply.html
+#, python-format
+msgid "%(admin)s replied to your feedback:"
+msgstr "%(admin)s a répondu à votre avis :"
+
+#: templates/emails/feedback_reply.html
+msgid "See my feedback"
+msgstr "Voir mes avis"
+
+#: templates/emails/feedback_reply.html
+msgid "You get this email when an administrator replies to feedback you sent with your name."
+msgstr "Vous recevez cet e-mail quand un administrateur répond à un avis que vous avez envoyé avec votre nom."
+
+#: templates/emails/feedback_reply.txt
+#, python-format
+msgid "See all your feedback: %(link)s"
+msgstr "Voir tous vos avis : %(link)s"
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(actor)s</bdi> replied to your feedback."
+msgstr "<bdi>%(actor)s</bdi> a répondu à votre avis."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "New feedback: %(stars)s of 5 stars."
+msgstr "Nouvel avis : %(stars)s étoiles sur 5."

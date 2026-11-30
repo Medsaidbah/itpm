@@ -1,3 +1,4 @@
+import os
 from datetime import timedelta
 
 from django.conf import settings
@@ -160,6 +161,14 @@ class Feedback(models.Model):
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # Release 1.6: a file (a screenshot), with the rule of task files, and the admins' reply, which the author reads
+    # under "My feedback" (nobody can read a reply to feedback sent without a name)
+    file = models.FileField(upload_to="feedback/%Y/%m/", blank=True)
+    reply = models.TextField(blank=True, default="", db_default="")
+    replied_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    replied_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -170,6 +179,26 @@ class Feedback(models.Model):
 
     def __str__(self):
         return f"{self.rating}/5 · {self.get_kind_display()}"
+
+    @property
+    def filename(self):
+        return os.path.basename(self.file.name) if self.file else ""
+
+    @property
+    def state(self):
+        """"answered", "read" or "new", for the author's list."""
+        if self.replied_at:
+            return "answered"
+        return "read" if self.reviewed_at else "new"
+
+    @classmethod
+    def visible_to(cls, user):
+        """Release 1.6: admins read every remark; everyone else, the remarks they sent with their name."""
+        if not user.is_authenticated:
+            return cls.objects.none()
+        if user.is_admin:
+            return cls.objects.all()
+        return cls.objects.filter(author=user)
 
 
 NO_ADMIN_LEFT = gettext_lazy("The app needs at least one active admin. Give the Admin role to someone else first.")

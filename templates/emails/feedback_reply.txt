@@ -1,0 +1,11 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=person.first_name|default:person.username %}Hello {{ name }},{% endblocktranslate %}
+
+{% blocktranslate with admin=note.replied_by|default:_("An administrator") %}{{ admin }} replied to your feedback:{% endblocktranslate %}
+
+{{ note.reply }}
+
+{% url 'my_feedback' as mine %}{% blocktranslate with link=site_url|add:mine %}See all your feedback: {{ link }}{% endblocktranslate %}
+
+--
+{% translate "Mchariee" %}
+{% endautoescape %}

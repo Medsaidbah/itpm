@@ -444,3 +444,23 @@ def email_ticket_event(kind, ticket, person, actor, reason=""):
         logger.exception("Couldn't send the ticket email (%s) to %s", kind, person.email)
         return False
     return True
+
+
+# ---------- Feedback (release 1.6) ----------
+
+
+def email_feedback_reply(note):
+    """Tells the author of a remark that an admin replied (with the reply). Always sent: they asked. Returns False if
+    the email couldn't be sent (the reply and the bell entry are saved anyway)."""
+    person = note.author
+    if person is None or not person.email:
+        return True
+    language = email_language(person)
+    try:
+        with translation.override(language):
+            subject = _("A reply to your feedback")
+        send_email(person.email, subject, "feedback_reply", {"note": note, "person": person}, language)
+    except Exception:  # like a mail server that is down or refuses the email
+        logger.exception("Couldn't send the feedback reply email to %s", person.email)
+        return False
+    return True

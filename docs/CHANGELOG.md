@@ -41,21 +41,26 @@
 - **Confirmations.** Marking a task Done (or approving it, also on the board and My tasks), restoring, closing a ticket,
   removing someone from a team, changing a manager role or a project's manager, and deleting a comment or a file now
   ask "Are you sure?" in one window first. Everyday changes (To do, In progress, comments, files) don't.
+- **Feedback.** A "Feedback" button at the top of every page. You can add a screenshot. Admins are told of each new
+  remark and can reply; you read the replies, and whether your remarks were read, under "My feedback".
 
 ### What MTNIMA needs to know
 
 - **No new settings.** `docker.env` stays exactly as it is.
-- **Database migrations: `projects/0013`, `projects/0014`, `projects/0015` and `accounts/0009`.** They apply by themselves when the new version
+- **Database migrations: `projects/0013`, `projects/0014`, `accounts/0010`, `projects/0015` and `accounts/0009`.** They apply by themselves when the new version
   starts. Nothing is deleted, renamed or rewritten. From 1.4.0 or earlier, the migrations listed under 1.5.0 come first.
   - `projects/0013` adds one column to the projects and to their history (`requires_approval`, false for every
     existing project, so approval is off everywhere). The new task status and the new notification kinds only add
     choices: no SQL, no data changed.
   - `projects/0014` adds two columns to the projects, the tasks and their history (`archived_at`, `archived_by`),
     empty everywhere: nothing is archived.
-  - `projects/0015` creates the tickets table and its history (empty), and adds one empty column to the
-    notifications; their rule "about a task or a project" becomes "about a task, a project or a ticket" (every
+  - `projects/0015` creates the tickets table and its history (empty), and adds two empty columns to the
+    notifications (the ticket or the feedback they are about); their rule "about a task or a project" becomes
+    "about a task, a project, a ticket or feedback" (every
     existing notification meets it).
   - `accounts/0009` only adds the "External (tickets only)" role to the list of roles: no SQL, no data changed.
+  - `accounts/0010` adds an optional file and a reply (text, who, when) to the feedback, empty for every
+    existing remark.
 - **How to update:** back up the database and the `itpm_media` volume first, keep the 1.5.0 image, then start the new
   image with the same `docker.env` and volumes.
 - **Going back to 1.5.0** works on the same database (it ignores the new column, and the database fills in "off" when

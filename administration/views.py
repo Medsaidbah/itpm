@@ -20,9 +20,11 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
+from accounts.forms import FeedbackReplyForm
 from accounts.models import NO_ADMIN_LEFT, Feedback, User, leaves_no_active_admin
 from projects import outbox
 from projects.contributions import figures_for
+from projects.emails import email_feedback_reply
 from projects.models import EmailOutbox, Notification, Project, ProjectMember, Task
 from projects.notifications import tell_project_event
 
@@ -598,6 +600,37 @@ def feedback_list(request):
         "state": state,
     }
     return render(request, "administration/feedback_list.html", context)
+
+
+@admin_required
+@require_POST
+def feedback_reply(request, pk):
+    """Release 1.6: an admin replies to a remark (it is marked as read). The author is told, in the bell and by email,
+    and reads it under "My feedback". A remark sent without a name can't get a reply: nobody would read it."""
+    note = get_object_or_404(Feedback.objects.select_related("author"), pk=pk)
+    form = FeedbackReplyForm(request.POST)
+    if note.author is None:
+        messages.error(request, _("This feedback was sent without a name: nobody can read a reply."))
+    elif not form.is_valid():
+        messages.error(request, " ".join(form.errors["reply"]))
+    else:
+        note.reply, note.replied_by, note.replied_at = form.cleaned_data["reply"], request.user, timezone.now()
+        if note.reviewed_at is None:
+            note.reviewed_at, note.reviewed_by = note.replied_at, request.user
+        note.save(update_fields=["reply", "replied_by", "replied_at", "reviewed_at", "reviewed_by"])
+        messages.success(request, _("Reply sent to %(person)s.") % {"person": note.author})
+        if note.author.is_active:
+            Notification.objects.create(recipient=note.author, kind=Notification.Kind.FEEDBACK_REPLY, feedback=note,
+                                        actor=request.user)
+            if not email_feedback_reply(note):
+                messages.warning(request, _("The reply is saved, but the email to %(person)s couldn't be sent.")
+                                 % {"person": note.author})
+    next_page = request.POST.get("next")
+    if next_page and url_has_allowed_host_and_scheme(
+        next_page, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(next_page)
+    return redirect("admin_feedback")
 
 
 @admin_required

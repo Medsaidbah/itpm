@@ -98,7 +98,8 @@ class EveryAddressMixin:
             task=self.task, uploaded_by=self.sara, file=SimpleUploadedFile("plan.pdf", b"%PDF-1.4 test")
         )
         self.note = Notification.objects.create(recipient=self.sara, kind="assigned", task=self.task, actor=self.omar)
-        self.feedback = Feedback.objects.create(author=self.sara, rating=4, message="Nice")
+        self.feedback = Feedback.objects.create(author=self.sara, rating=4, message="Nice",
+                                                file=SimpleUploadedFile("screen.png", b"not really a png"))
         self.sara.picture = make_profile_picture(picture_file())
         self.sara.save()
         # Release 1.6: an archived task of the project, and an archived project with the same team, to restore
@@ -232,6 +233,12 @@ class EveryAddressMixin:
             ("admin_feedback_review", "post", f"/administration/feedback/{self.feedback.pk}/review/", None,
              ADMINS_ONLY_ACTION),
             ("feedback", "get", "/feedback/", None, (OK, OK, OK, OK, OK, OK)),
+            # Release 1.6: each person's feedback and the replies; a remark's file for admins and its author; replies
+            ("my_feedback", "get", "/feedback/mine/", None, (OK, OK, OK, OK, OK, OK)),
+            ("feedback_file", "get", f"/feedback/{self.feedback.pk}/file/", None,
+             (OK, HIDDEN, OK, HIDDEN, HIDDEN, HIDDEN)),
+            ("admin_feedback_reply", "post", f"/administration/feedback/{self.feedback.pk}/reply/", {"reply": "Thanks"},
+             ADMINS_ONLY_ACTION),
             ("notification_settings", "post", "/profile/notifications/", {"email_reminder": "on"},
              (MOVED, MOVED, MOVED, MOVED, MOVED, MOVED)),
             ("admin_emails", "get", "/administration/emails/", None, ADMINS_ONLY_PAGE),

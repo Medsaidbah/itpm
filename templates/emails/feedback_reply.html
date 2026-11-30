@@ -1,0 +1,18 @@
+{% extends "emails/base.html" %}
+{% load i18n %}
+
+{% block content %}
+<p style="margin:0 0 16px;">{% blocktranslate with name=person.first_name|default:person.username %}Hello {{ name }},{% endblocktranslate %}</p>
+<p style="margin:0 0 8px;">{% blocktranslate with admin=note.replied_by|default:_("An administrator") %}{{ admin }} replied to your feedback:{% endblocktranslate %}</p>
+<p style="margin:0 0 16px; padding:10px; background:#eef6f1; border-radius:4px;">{{ note.reply|linebreaksbr }}</p>
+{% url 'my_feedback' as mine %}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;">
+  <tr>
+    <td bgcolor="#0a5c36" style="padding:10px 18px; border-radius:4px;">
+      <a href="{{ site_url }}{{ mine }}" style="color:#ffffff; font-weight:bold; text-decoration:none;">{% translate "See my feedback" %}</a>
+    </td>
+  </tr>
+</table>
+{% endblock %}
+
+{% block footer %}{% translate "You get this email when an administrator replies to feedback you sent with your name." %}{% endblock %}

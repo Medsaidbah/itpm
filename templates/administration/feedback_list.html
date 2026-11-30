@@ -74,7 +74,22 @@
             · {{ note.created_at|date:_("d M Y, H:i") }}
             {% if note.page %}· <a href="{{ note.page }}" dir="ltr">{{ note.page }}</a>{% endif %}
             {% if note.reviewed_at %}· {% blocktranslate with name=note.reviewed_by|default:_("an admin") %}read by <bdi>{{ name }}</bdi>{% endblocktranslate %}{% endif %}
+            {% if note.file %}· <a href="{% url 'feedback_file' note.pk %}"><i class="ti ti-paperclip"></i> <bdi>{{ note.filename }}</bdi></a>{% endif %}
           </div>
+          {# Release 1.6: the reply the author reads under "My feedback" (none for feedback sent without a name) #}
+          {% if note.reply %}
+          <div class="mt-2 p-2 rounded bg-green-lt" id="reply-{{ note.pk }}">
+            <div class="small text-secondary">{% blocktranslate with name=note.replied_by|default:_("an admin") date=note.replied_at|date:_("d M Y") %}Reply by <bdi>{{ name }}</bdi>, {{ date }}{% endblocktranslate %}</div>
+            <div class="text-break" style="white-space: pre-line">{{ note.reply }}</div>
+          </div>
+          {% elif note.author %}
+          <form method="post" action="{% url 'admin_feedback_reply' note.pk %}" class="mt-2 d-flex gap-2 align-items-start">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <textarea name="reply" rows="1" class="form-control" dir="auto" aria-label="{% translate 'Reply' %}" placeholder="{% translate 'Write a reply…' %}" required></textarea>
+            <button type="submit" class="btn btn-sm btn-primary text-nowrap"><i class="ti ti-send me-1"></i>{% translate "Reply" %}</button>
+          </form>
+          {% endif %}
         </div>
         <form method="post" action="{% url 'admin_feedback_review' note.pk %}">
           {% csrf_token %}

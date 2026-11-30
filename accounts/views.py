@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from projects.contributions import figures_for, figures_scope
 from projects.emails import email_password_changed
-from projects.models import Project, Task, people_visible_to
+from projects.models import Notification, Project, Task, people_visible_to
 
 from .forms import (
     FeedbackForm,
@@ -28,7 +28,7 @@ from .forms import (
     StyledSetPasswordForm,
 )
 from .middleware import LANGUAGE_CODES, remember_language
-from .models import User
+from .models import Feedback, User
 
 
 @login_required
@@ -190,7 +190,7 @@ FEEDBACK_PER_HOUR = 5  # how many remarks one person can send in an hour (so a m
 def feedback(request):
     """Give feedback: rate the app from 1 to 5 stars and say what you think. Open to everyone who is logged in."""
     if request.method == "POST":
-        form = FeedbackForm(request.POST)
+        form = FeedbackForm(request.POST, request.FILES)
         key = f"feedback-sent-{request.user.pk}"
         if form.is_valid():
             sent = cache.get(key, 0)
@@ -203,6 +203,10 @@ def feedback(request):
                 note.save()
                 cache.set(key, sent + 1, 3600)
                 messages.success(request, _("Thank you! Your feedback was sent to the administrators."))
+                # Release 1.6: the admins see it in their bell (not the person who sent it, if an admin)
+                for admin in User.objects.filter(role=User.Role.ADMIN, is_active=True).exclude(pk=request.user.pk):
+                    Notification.objects.create(recipient=admin, kind=Notification.Kind.FEEDBACK_NEW, feedback=note,
+                                                actor=note.author)
                 return redirect(note.page or "home")
     else:
         came_from = request.GET.get("from", "")
@@ -212,3 +216,23 @@ def feedback(request):
             came_from = ""
         form = FeedbackForm(initial={"page": came_from})
     return render(request, "accounts/feedback.html", {"form": form})
+
+
+@login_required
+def my_feedback(request):
+    """Release 1.6: the remarks the person sent with their name, whether they were read, and the admins' replies."""
+    notes = Feedback.objects.filter(author=request.user).select_related("replied_by")
+    return render(request, "accounts/my_feedback.html", {"notes": notes})
+
+
+@login_required
+def feedback_file(request, pk):
+    """Release 1.6: a remark's file, as a download: for admins and the person who sent it."""
+    note = get_object_or_404(Feedback.visible_to(request.user), pk=pk)
+    if not note.file:
+        raise Http404(_("This remark has no file."))
+    try:
+        file = note.file.open("rb")
+    except OSError:
+        raise Http404(_("This file is missing from the server."))
+    return FileResponse(file, as_attachment=True, filename=note.filename)

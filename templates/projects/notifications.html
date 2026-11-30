@@ -23,10 +23,14 @@
   <div class="list-group list-group-flush">
     {% for note in notifications %}
     <a href="{% url 'notification_open' note.pk %}" class="list-group-item list-group-item-action d-flex align-items-start gap-3">
-      <span class="avatar avatar-sm bg-blue-lt flex-shrink-0"><i class="ti {% if note.ticket_id %}ti-ticket{% elif note.kind == 'unblocked' %}ti-player-play{% elif note.kind == 'approval_asked' %}ti-send{% elif note.kind == 'approved' %}ti-circle-check{% elif note.kind == 'sent_back' %}ti-arrow-back-up{% elif note.task_id %}ti-checklist{% elif note.kind == 'added_to_team' %}ti-user-plus{% elif note.kind == 'manager' or note.kind == 'co_manager' %}ti-shield-check{% else %}ti-shield-off{% endif %}"></i></span>
+      <span class="avatar avatar-sm bg-blue-lt flex-shrink-0"><i class="ti {% if note.feedback_id %}ti-message-star{% elif note.ticket_id %}ti-ticket{% elif note.kind == 'unblocked' %}ti-player-play{% elif note.kind == 'approval_asked' %}ti-send{% elif note.kind == 'approved' %}ti-circle-check{% elif note.kind == 'sent_back' %}ti-arrow-back-up{% elif note.task_id %}ti-checklist{% elif note.kind == 'added_to_team' %}ti-user-plus{% elif note.kind == 'manager' or note.kind == 'co_manager' %}ti-shield-check{% else %}ti-shield-off{% endif %}"></i></span>
       <div class="flex-fill">
         <div{% if not note.read_at %} class="fw-bold"{% endif %}>
-          {% if note.kind == 'ticket_new' %}
+          {% if note.kind == 'feedback_new' %}
+          {% blocktranslate with stars=note.feedback.rating %}New feedback: {{ stars }} of 5 stars.{% endblocktranslate %}
+          {% elif note.kind == 'feedback_reply' %}
+          {% blocktranslate with actor=note.actor|default:_("An administrator") %}<bdi>{{ actor }}</bdi> replied to your feedback.{% endblocktranslate %}
+          {% elif note.kind == 'ticket_new' %}
           {% blocktranslate with person=note.ticket.opened_by|default:_("A deleted user") title=note.ticket.title %}<bdi>{{ person }}</bdi> opened the ticket “<bdi>{{ title }}</bdi>”.{% endblocktranslate %}
           {% elif note.kind == 'ticket_converted' %}
           {% blocktranslate with title=note.ticket.title %}The IT team took your ticket “<bdi>{{ title }}</bdi>” in hand.{% endblocktranslate %}
@@ -58,7 +62,7 @@
           {% blocktranslate with actor=note.actor|default:_("An administrator") project=note.project.name %}<bdi>{{ actor }}</bdi> took away your manager role in “<bdi>{{ project }}</bdi>”. You stay in the team.{% endblocktranslate %}
           {% endif %}
         </div>
-        <div class="text-secondary small">{% if note.ticket_id %}{% translate "Tickets" %}{% else %}{{ note.project_of_target.name }}{% endif %} · {{ note.ago }}</div>
+        <div class="text-secondary small">{% if note.feedback_id %}{% translate "Feedback" %}{% elif note.ticket_id %}{% translate "Tickets" %}{% else %}{{ note.project_of_target.name }}{% endif %} · {{ note.ago }}</div>
       </div>
       {% if not note.read_at %}<span class="status-dot bg-blue mt-2" title="{% translate 'Unread' %}"></span>{% endif %}
     </a>

@@ -26,7 +26,7 @@ The approved release plan and the product owner's decisions are in `docs/ROADMAP
 - 1.1 has no database change. Each later release has at most one database change, and its migration is
   additive: defaults for old rows, never deleting or rewriting existing data. By the owner's decision, 1.6 has three
   (`projects/0013` approval, `projects/0014` archiving, `projects/0015` tickets), delivered together, plus
-  `accounts/0009` (the External role: a choice only, no SQL).
+  `accounts/0009` (the External role: a choice only, no SQL) and `accounts/0010` (feedback replies and files).
 - One feature per commit, with tests, the full suite passing, and en/fr/ar translations (including
   right to left). Stop and report after each feature.
 - Ask before any change to how people use the app today.

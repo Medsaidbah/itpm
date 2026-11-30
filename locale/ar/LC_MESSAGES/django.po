@@ -4256,3 +4256,110 @@ msgstr "إغلاق هذه التذكرة؟"
 #: templates/projects/ticket_detail.html
 msgid "Yes, close it"
 msgstr "نعم، إغلاقها"
+
+#: accounts/forms.py
+msgid "A screenshot or a file (optional)"
+msgstr "لقطة شاشة أو ملف (اختياري)"
+
+#: accounts/forms.py
+msgid "Reply"
+msgstr "رد"
+
+#: accounts/forms.py
+msgid "Write the reply first."
+msgstr "اكتب الرد أولًا."
+
+#: accounts/views.py
+msgid "This remark has no file."
+msgstr "لا تحتوي هذه الملاحظة على ملف."
+
+#: administration/views.py
+msgid "This feedback was sent without a name: nobody can read a reply."
+msgstr "أُرسل هذا الرأي دون اسم: لا أحد يستطيع قراءة الرد."
+
+#: administration/views.py
+#, python-format
+msgid "Reply sent to %(person)s."
+msgstr "أُرسل الرد إلى %(person)s."
+
+#: administration/views.py
+#, python-format
+msgid "The reply is saved, but the email to %(person)s couldn't be sent."
+msgstr "حُفظ الرد، لكن تعذر إرسال البريد إلى %(person)s."
+
+#: projects/emails.py
+msgid "A reply to your feedback"
+msgstr "رد على رأيك"
+
+#: projects/models.py
+msgid "New feedback was sent"
+msgstr "أُرسل رأي جديد"
+
+#: projects/models.py
+msgid "An admin replied to your feedback"
+msgstr "ردّ مسؤول على رأيك"
+
+#: templates/accounts/feedback.html
+msgid "My feedback and the replies"
+msgstr "آرائي والردود"
+
+#: templates/accounts/my_feedback.html
+msgid "What you told the administrators with your name, whether they read it, and their replies. Feedback sent without a name isn't listed: nobody can reply to it."
+msgstr "ما قلته للمسؤولين باسمك، وهل قرؤوه، وردودهم. الآراء المرسلة دون اسم غير مدرجة: لا أحد يستطيع الرد عليها."
+
+#: templates/accounts/my_feedback.html
+msgid "You haven't sent feedback with your name yet."
+msgstr "لم ترسل رأيًا باسمك بعد."
+
+#: templates/accounts/my_feedback.html
+msgid "Answered"
+msgstr "تم الرد"
+
+#: templates/accounts/my_feedback.html
+msgid "My feedback"
+msgstr "آرائي"
+
+#: templates/accounts/my_feedback.html
+msgid "Not read yet"
+msgstr "لم يُقرأ بعد"
+
+#: templates/accounts/my_feedback.html
+msgid "Read"
+msgstr "مقروء"
+
+#: templates/accounts/my_feedback.html
+#, python-format
+msgid "Reply by <bdi>%(name)s</bdi>, %(date)s"
+msgstr "رد <bdi>%(name)s</bdi>، %(date)s"
+
+#: templates/administration/feedback_list.html
+msgid "Write a reply…"
+msgstr "اكتب ردًا…"
+
+#: templates/emails/feedback_reply.html
+#, python-format
+msgid "%(admin)s replied to your feedback:"
+msgstr "ردّ %(admin)s على رأيك:"
+
+#: templates/emails/feedback_reply.html
+msgid "See my feedback"
+msgstr "عرض آرائي"
+
+#: templates/emails/feedback_reply.html
+msgid "You get this email when an administrator replies to feedback you sent with your name."
+msgstr "تصلك هذه الرسالة عندما يرد مسؤول على رأي أرسلته باسمك."
+
+#: templates/emails/feedback_reply.txt
+#, python-format
+msgid "See all your feedback: %(link)s"
+msgstr "عرض كل آرائك: %(link)s"
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(actor)s</bdi> replied to your feedback."
+msgstr "ردّ <bdi>%(actor)s</bdi> على رأيك."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "New feedback: %(stars)s of 5 stars."
+msgstr "رأي جديد: %(stars)s من 5 نجوم."

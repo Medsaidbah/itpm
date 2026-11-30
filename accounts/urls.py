@@ -12,5 +12,7 @@ urlpatterns = [
     path("people/<int:pk>/", views.person_detail, name="person_detail"),
     path("people/<int:pk>/picture/", views.person_picture, name="person_picture"),
     path("feedback/", views.feedback, name="feedback"),
+    path("feedback/mine/", views.my_feedback, name="my_feedback"),  # release 1.6
+    path("feedback/<int:pk>/file/", views.feedback_file, name="feedback_file"),
     path("language/", views.set_language, name="set_language"),
 ]

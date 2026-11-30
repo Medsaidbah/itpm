@@ -180,8 +180,9 @@ class FeedbackForm(BootstrapFormMixin, forms.ModelForm):
 
     class Meta:
         model = Feedback
-        fields = ["rating", "kind", "message", "page"]
-        labels = {"kind": _("What is it about?"), "message": _("Your message (optional)")}
+        fields = ["rating", "kind", "message", "file", "page"]
+        labels = {"kind": _("What is it about?"), "message": _("Your message (optional)"),
+                  "file": _("A screenshot or a file (optional)")}
         widgets = {
             "rating": forms.RadioSelect,
             "message": forms.Textarea(attrs={"rows": 5, "maxlength": Feedback.MAX_MESSAGE}),
@@ -201,6 +202,24 @@ class FeedbackForm(BootstrapFormMixin, forms.ModelForm):
 
     def clean_message(self):
         return self.cleaned_data.get("message", "").strip()
+
+    def clean_file(self):
+        from projects.forms import check_file  # release 1.6: the rule of every uploaded file
+
+        return check_file(self.cleaned_data.get("file"))
+
+
+class FeedbackReplyForm(BootstrapFormMixin, forms.Form):
+    """Release 1.6: an admin's reply to a remark; the author reads it under "My feedback"."""
+
+    reply = forms.CharField(label=_("Reply"), widget=forms.Textarea(attrs={"rows": 3}),
+                            error_messages={"required": _("Write the reply first.")})
+
+    def clean_reply(self):
+        reply = self.cleaned_data["reply"].strip()
+        if not reply:
+            raise forms.ValidationError(_("Write the reply first."))
+        return reply
 
 
 class NotificationPreferencesForm(BootstrapFormMixin, forms.ModelForm):
