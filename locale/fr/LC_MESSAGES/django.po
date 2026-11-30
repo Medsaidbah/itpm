@@ -4028,3 +4028,59 @@ msgstr "Externe (tickets seulement)"
 #: administration/forms.py
 msgid "An external account sees only its tickets and is in no team."
 msgstr "Un compte externe ne voit que ses tickets et n'est dans aucune équipe."
+
+#: templates/includes/archived_banner.html
+msgid "Restore it? It comes back in the lists and can be changed again."
+msgstr "Le restaurer ? Il revient dans les listes et peut de nouveau être modifié."
+
+#: templates/includes/archived_banner.html
+msgid "Yes, restore"
+msgstr "Oui, restaurer"
+
+#: templates/projects/my_tasks.html
+#, python-format
+msgid "Mark “%(title)s” as done?"
+msgstr "Marquer « %(title)s » comme terminée ?"
+
+#: templates/projects/my_tasks.html
+msgid "Yes, it is done"
+msgstr "Oui, c'est terminé"
+
+#: templates/projects/project_board.html
+msgid "Mark this task as done?"
+msgstr "Marquer cette tâche comme terminée ?"
+
+#: templates/projects/project_detail.html
+#, python-format
+msgid "Make %(person)s a co-manager? They can then edit the project, its tasks and its team."
+msgstr "Faire de %(person)s un co-chef de projet ? Cette personne pourra modifier le projet, ses tâches et son équipe."
+
+#: templates/projects/project_detail.html
+#, python-format
+msgid "Take away the manager role from %(person)s?"
+msgstr "Retirer le rôle de chef de projet à %(person)s ?"
+
+#: templates/projects/project_form.html
+msgid "Change the project's manager? The current manager stays in the team, as a member."
+msgstr "Changer le chef de projet ? Le chef actuel reste dans l'équipe, comme membre."
+
+#: templates/projects/project_form.html
+msgid "Yes, change"
+msgstr "Oui, changer"
+
+#: templates/projects/task_detail.html
+#, python-format
+msgid "Approve “%(title)s”? It becomes Done."
+msgstr "Approuver « %(title)s » ? Elle devient Terminé."
+
+#: templates/projects/task_detail.html
+msgid "Yes, approve"
+msgstr "Oui, approuver"
+
+#: templates/projects/ticket_detail.html
+msgid "Close this ticket?"
+msgstr "Fermer ce ticket ?"
+
+#: templates/projects/ticket_detail.html
+msgid "Yes, close it"
+msgstr "Oui, le fermer"

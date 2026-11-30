@@ -87,7 +87,7 @@
       {% csrf_token %}
       <div class="card-header"><h3 class="card-title">{% translate "Close the ticket" %}</h3></div>
       <div class="card-body">{% include "includes/form_field.html" with field=close_form.reason %}</div>
-      <div class="card-footer text-end"><button type="submit" class="btn btn-outline-danger">{% translate "Close the ticket" %}</button></div>
+      <div class="card-footer text-end"><button type="submit" class="btn btn-outline-danger" data-confirm="{% translate 'Close this ticket?' %}" data-confirm-yes="{% translate 'Yes, close it' %}" data-confirm-danger>{% translate "Close the ticket" %}</button></div>
     </form>
     {% endif %}
   </div>

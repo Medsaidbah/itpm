@@ -36,7 +36,7 @@
   {# Release 1.6: archiving instead of deleting (a main task takes its subtasks with it) #}
   <form method="post" action="{% url 'task_archive' task.pk %}"
         data-confirm="{% translate 'Archive this task (and its subtasks)? It becomes read-only and leaves the lists. It can be restored.' %}"
-        onsubmit="return confirm(this.dataset.confirm);">
+       >
     {% csrf_token %}
     <button type="submit" class="btn"><i class="ti ti-archive me-2"></i>{% translate "Archive" %}</button>
   </form>
@@ -104,6 +104,16 @@
         <div class="subheader mb-3">{% translate "Status" %}</div>
         {% if can_update_status %}
         {# Release 1.6: the buttons follow the project's approval option (views.status_buttons) #}
+        {% comment %}
+          Release 1.6: Done (and Approve) asks first, in the one confirmation window (static/js/confirm.js)
+        {% endcomment %}
+        {% if task.status == "awaiting_approval" %}
+        {% blocktranslate asvar done_question with title=task.title %}Approve “{{ title }}”? It becomes Done.{% endblocktranslate %}
+        {% translate "Yes, approve" as done_yes %}
+        {% else %}
+        {% blocktranslate asvar done_question with title=task.title %}Mark “{{ title }}” as done?{% endblocktranslate %}
+        {% translate "Yes, it is done" as done_yes %}
+        {% endif %}
         <form method="post" action="{% url 'task_status' task.pk %}" class="btn-list">
           {% csrf_token %}
           {% for value, label, kind in status_buttons %}
@@ -115,6 +125,8 @@
           {% elif kind == "send_back" %}
           {# Sending back needs a reason too: its own dialog #}
           <button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#send-back-dialog">{{ label }}</button>
+          {% elif value == "done" %}
+          <button type="submit" name="status" value="{{ value }}" class="btn" data-confirm="{{ done_question }}" data-confirm-yes="{{ done_yes }}">{{ label }}</button>
           {% else %}
           <button type="submit" name="status" value="{{ value }}" class="btn">{{ label }}</button>
           {% endif %}
@@ -293,9 +305,8 @@
               {# Hover over the time to see the exact date #}
               <span class="text-secondary small" title="{{ comment.created_at|date:_('d M Y, H:i') }}">{% blocktranslate with time=comment.created_at|timesince %}{{ time }} ago{% endblocktranslate %}</span>
               {% if comment.deletable %}
-              {# return confirm(...) asks "are you sure?" before sending the form #}
               <form method="post" action="{% url 'comment_delete' comment.pk %}" class="ms-auto"
-                    data-confirm="{% translate 'Delete this comment?' %}" onsubmit="return confirm(this.dataset.confirm);">
+                    data-confirm="{% translate 'Delete this comment?' %}">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-sm btn-ghost-secondary btn-icon" title="{% translate 'Delete comment' %}" aria-label="{% translate 'Delete comment' %}"><i class="ti ti-trash"></i></button>
               </form>
@@ -367,7 +378,7 @@
           {% endif %}
           {% if attachment.deletable %}
           <form method="post" action="{% url 'attachment_delete' attachment.pk %}"
-                data-confirm="{% translate 'Delete this file?' %}" onsubmit="return confirm(this.dataset.confirm);">
+                data-confirm="{% translate 'Delete this file?' %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-sm btn-ghost-secondary btn-icon" title="{% translate 'Delete file' %}" aria-label="{% translate 'Delete file' %}"><i class="ti ti-trash"></i></button>
           </form>

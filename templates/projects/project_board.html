@@ -34,7 +34,9 @@
 
 {# data-csrf: the security token the drag-and-drop script sends with each move. #}
 {# data-error: the message shown if a move fails, in the language of the page. #}
+{# data-confirm-done: the question asked before a card is dropped on Done (release 1.6) #}
 <div class="board" id="board" data-csrf="{{ csrf_token }}"
+     data-confirm-done="{% translate 'Mark this task as done?' %}" data-confirm-done-yes="{% translate 'Yes, it is done' %}"
      data-error="{% translate "This card couldn't be moved. The page will reload." %}">
   {% for status, label, cards in columns %}
   <div class="board-column">
@@ -112,6 +114,18 @@
           if (event.to.dataset.status === "blocked" && event.from !== event.to) {
             waiting = event;
             blockDialog.show();
+            return;
+          }
+          // Into Done from another column: the one confirmation window first; "no" puts the card back
+          if (event.to.dataset.status === "done" && event.from !== event.to && window.confirmAction) {
+            confirmAction(board.dataset.confirmDone, board.dataset.confirmDoneYes).then(function (ok) {
+              if (ok) {
+                sendMove(event, "");
+              } else {
+                event.from.insertBefore(event.item, event.from.children[event.oldIndex] || null);
+                refreshCounts();
+              }
+            });
             return;
           }
           sendMove(event, "");

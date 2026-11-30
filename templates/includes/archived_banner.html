@@ -21,7 +21,8 @@
   {% if restore_url %}
   <form method="post" action="{{ restore_url }}">
     {% csrf_token %}
-    <button type="submit" class="btn btn-sm"><i class="ti ti-archive-off me-1"></i>{% translate "Restore" %}</button>
+    <button type="submit" class="btn btn-sm" data-confirm="{% translate 'Restore it? It comes back in the lists and can be changed again.' %}"
+            data-confirm-yes="{% translate 'Yes, restore' %}"><i class="ti ti-archive-off me-1"></i>{% translate "Restore" %}</button>
   </form>
   {% endif %}
 </div>

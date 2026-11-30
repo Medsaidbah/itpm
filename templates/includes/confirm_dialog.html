@@ -1,0 +1,18 @@
+{% load i18n static %}{% comment %}
+  Release 1.6: the one confirmation window of the app (static/js/confirm.js), on every page. The question comes from
+  the button or the form that asks (data-confirm). A Bootstrap modal: Esc or Cancel closes it, mirrored in Arabic.
+{% endcomment %}
+<div class="modal fade" id="confirm-dialog" tabindex="-1" aria-labelledby="confirm-text" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body">
+        <div class="h3 mb-0" id="confirm-text"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-bs-dismiss="modal">{% translate "Cancel" %}</button>
+        <button type="button" class="btn btn-primary" id="confirm-yes" data-default="{% translate 'Yes' %}">{% translate "Yes" %}</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{% static 'js/confirm.js' %}"></script>

@@ -10,7 +10,7 @@
   <div class="col-lg-8">
     <h2 class="page-title mb-4">{% if project %}{% translate "Edit project" %}{% else %}{% translate "New project" %}{% endif %}</h2>
 
-    <form method="post" class="card">
+    <form method="post" class="card" {% if project %}data-confirm-if-changed="manager" data-confirm="{% translate "Change the project's manager? The current manager stays in the team, as a member." %}" data-confirm-yes="{% translate 'Yes, change' %}"{% endif %}>
       {% csrf_token %}
       <div class="card-body">
         {# Errors that don't belong to one field #}

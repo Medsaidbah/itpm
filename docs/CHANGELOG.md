@@ -38,6 +38,9 @@
   stands, and is told when it is taken in hand or closed. Executives read the queue.
 - **External accounts.** An admin can give an account the new role "External (tickets only)": that person opens
   tickets and sees only their own, and nothing else of the app (no projects, tasks, people or reports).
+- **Confirmations.** Marking a task Done (or approving it, also on the board and My tasks), restoring, closing a ticket,
+  removing someone from a team, changing a manager role or a project's manager, and deleting a comment or a file now
+  ask "Are you sure?" in one window first. Everyday changes (To do, In progress, comments, files) don't.
 
 ### What MTNIMA needs to know
 

@@ -112,6 +112,8 @@ class ProjectForm(BootstrapFormMixin, forms.ModelForm):
             manager.help_text = _("Only admins can change the manager.")
         else:
             manager.help_text = _("The manager can edit the project, its tasks and its team.")
+            # Release 1.6: the page asks before the manager is changed (static/js/confirm.js)
+            manager.widget.attrs["data-initial"] = self.instance.manager_id or ""
 
 
     def clean_kind(self):

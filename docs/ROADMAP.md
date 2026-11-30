@@ -314,6 +314,19 @@ defaults.
 - Its files follow the task files' rule (any kind, up to 10 MB, always a download), and its open tickets count toward
   the limit of 10, like everyone's.
 
+## Release 1.6: the owner's interface points (2026-11-30)
+
+Asked by the owner, built with the recommended defaults, on branch `v1.6`, not released yet.
+
+- **Confirmations** (**Done**). One confirmation window for the whole app (`static/js/confirm.js`, shown by
+  `templates/includes/confirm_dialog.html` on every page), asked only before the actions that are final or tell people:
+  Done and Approve (task page, My tasks, dropping a card on Done on the board), restoring a project or a task, closing a
+  ticket, removing someone from a team, giving or taking the manager role, changing a project's manager (only when the
+  field was changed), deleting a comment or a file (the old browser pop-ups now use the same window). Not before To
+  do / In progress, reordering cards, comments, file uploads or the edit forms (their Save button is the step). The
+  delete pages and the blocking and send-back dialogs stay as they are. Without JavaScript the actions go through: the
+  server's rules don't change.
+
 ## Decided later
 
 - Activity page (decided by the product owner on 2026-11-25): it stays as it is. Any teammate sees a person's

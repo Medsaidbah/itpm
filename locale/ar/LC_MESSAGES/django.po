@@ -4200,3 +4200,59 @@ msgstr "خارجي (التذاكر فقط)"
 #: administration/forms.py
 msgid "An external account sees only its tickets and is in no team."
 msgstr "الحساب الخارجي لا يرى إلا تذاكره وليس في أي فريق."
+
+#: templates/includes/archived_banner.html
+msgid "Restore it? It comes back in the lists and can be changed again."
+msgstr "استعادته؟ سيعود إلى القوائم ويمكن تعديله من جديد."
+
+#: templates/includes/archived_banner.html
+msgid "Yes, restore"
+msgstr "نعم، استعادة"
+
+#: templates/projects/my_tasks.html
+#, python-format
+msgid "Mark “%(title)s” as done?"
+msgstr "تحديد «%(title)s» كمنجزة؟"
+
+#: templates/projects/my_tasks.html
+msgid "Yes, it is done"
+msgstr "نعم، منجزة"
+
+#: templates/projects/project_board.html
+msgid "Mark this task as done?"
+msgstr "تحديد هذه المهمة كمنجزة؟"
+
+#: templates/projects/project_detail.html
+#, python-format
+msgid "Make %(person)s a co-manager? They can then edit the project, its tasks and its team."
+msgstr "جعل %(person)s مديرًا مشاركًا؟ سيتمكن من تعديل المشروع ومهامه وفريقه."
+
+#: templates/projects/project_detail.html
+#, python-format
+msgid "Take away the manager role from %(person)s?"
+msgstr "سحب دور المدير من %(person)s؟"
+
+#: templates/projects/project_form.html
+msgid "Change the project's manager? The current manager stays in the team, as a member."
+msgstr "تغيير مدير المشروع؟ يبقى المدير الحالي في الفريق كعضو."
+
+#: templates/projects/project_form.html
+msgid "Yes, change"
+msgstr "نعم، تغيير"
+
+#: templates/projects/task_detail.html
+#, python-format
+msgid "Approve “%(title)s”? It becomes Done."
+msgstr "الموافقة على «%(title)s»؟ ستصبح منجزة."
+
+#: templates/projects/task_detail.html
+msgid "Yes, approve"
+msgstr "نعم، موافقة"
+
+#: templates/projects/ticket_detail.html
+msgid "Close this ticket?"
+msgstr "إغلاق هذه التذكرة؟"
+
+#: templates/projects/ticket_detail.html
+msgid "Yes, close it"
+msgstr "نعم، إغلاقها"

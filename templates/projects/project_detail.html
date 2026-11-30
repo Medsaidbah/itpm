@@ -37,7 +37,7 @@
   {# Release 1.6: archiving instead of deleting; restoring brings everything back #}
   <form method="post" action="{% url 'project_archive' project.pk %}"
         data-confirm="{% translate 'Archive this project? It becomes read-only and leaves the lists. It can be restored.' %}"
-        onsubmit="return confirm(this.dataset.confirm);">
+       >
     {% csrf_token %}
     <button type="submit" class="btn"><i class="ti ti-archive me-2"></i>{% translate "Archive" %}</button>
   </form>
@@ -135,11 +135,15 @@
           {% csrf_token %}
           {% if person.is_co_manager %}
           <input type="hidden" name="manager" value="0">
+          {% blocktranslate asvar role_question with person=person %}Take away the manager role from {{ person }}?{% endblocktranslate %}
           <button type="submit" class="btn btn-sm btn-ghost-secondary btn-icon" title="{% translate 'Take away the manager role' %}"
+                  data-confirm="{{ role_question }}"
                   aria-label="{% blocktranslate with person=person %}Take away the manager role from {{ person }}{% endblocktranslate %}"><i class="ti ti-shield-off"></i></button>
           {% else %}
           <input type="hidden" name="manager" value="1">
+          {% blocktranslate asvar role_question with person=person %}Make {{ person }} a co-manager? They can then edit the project, its tasks and its team.{% endblocktranslate %}
           <button type="submit" class="btn btn-sm btn-ghost-secondary btn-icon" title="{% translate 'Make co-manager' %}"
+                  data-confirm="{{ role_question }}"
                   aria-label="{% blocktranslate with person=person %}Make {{ person }} a co-manager{% endblocktranslate %}"><i class="ti ti-shield-check"></i></button>
           {% endif %}
         </form>
@@ -149,7 +153,7 @@
         {# The question is kept in data-confirm, where any name (even with a quote) is written safely #}
         {% blocktranslate asvar question with person=person %}Remove {{ person }} from the team?{% endblocktranslate %}
         <form method="post" action="{% url 'team_remove' project.pk person.pk %}"
-              data-confirm="{{ question }}" onsubmit="return confirm(this.dataset.confirm);">
+              data-confirm="{{ question }}">
           {% csrf_token %}
           <button type="submit" class="btn btn-sm btn-ghost-secondary btn-icon" title="{% translate 'Remove from the team' %}"
                   aria-label="{% blocktranslate with person=person %}Remove {{ person }} from the team{% endblocktranslate %}"><i class="ti ti-x"></i></button>
@@ -229,7 +233,8 @@
       {% if task.restorable %}
       <form method="post" action="{% url 'task_restore' task.pk %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn-sm"><i class="ti ti-archive-off me-1"></i>{% translate "Restore" %}</button>
+        <button type="submit" class="btn btn-sm" data-confirm="{% translate 'Restore it? It comes back in the lists and can be changed again.' %}"
+                data-confirm-yes="{% translate 'Yes, restore' %}"><i class="ti ti-archive-off me-1"></i>{% translate "Restore" %}</button>
       </form>
       {% endif %}
     </div>

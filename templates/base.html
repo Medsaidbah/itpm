@@ -192,6 +192,8 @@
   </div>
 
   <script src="{% static 'vendor/tabler/tabler.min.js' %}"></script>
+  {# Release 1.6: the one confirmation window; before the next script, so a question asked stops the form first #}
+  {% if user.is_authenticated %}{% include "includes/confirm_dialog.html" %}{% endif %}
   <script>
     // Stop a double click from saving a form twice:
     // once a form is sent, its buttons switch off until the next page opens.

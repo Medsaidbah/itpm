@@ -52,7 +52,9 @@
               <button type="submit" name="status" value="awaiting_approval" class="btn btn-sm btn-ghost-purple btn-icon"
                       title="{% translate 'Ask for approval' %}" aria-label="{% blocktranslate with title=task.title %}Ask for approval of {{ title }}{% endblocktranslate %}"><i class="ti ti-send"></i></button>
               {% else %}
+              {% blocktranslate asvar done_question with title=task.title %}Mark “{{ title }}” as done?{% endblocktranslate %}
               <button type="submit" name="status" value="done" class="btn btn-sm btn-ghost-success btn-icon"
+                      data-confirm="{{ done_question }}" data-confirm-yes="{% translate 'Yes, it is done' %}"
                       title="{% translate 'Mark as done' %}" aria-label="{% blocktranslate with title=task.title %}Mark {{ title }} as done{% endblocktranslate %}"><i class="ti ti-check"></i></button>
               {% endif %}
             </form>

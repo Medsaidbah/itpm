@@ -124,7 +124,7 @@
             {# The question is kept in data-confirm, where any name is written safely #}
             {% blocktranslate asvar question with person=person project=project.name %}Take {{ person }} out of the team of {{ project }}?{% endblocktranslate %}
             <form method="post" action="{% url 'admin_user_remove_project' person.pk project.pk %}"
-                  data-confirm="{{ question }}" onsubmit="return confirm(this.dataset.confirm);">
+                  data-confirm="{{ question }}">
               {% csrf_token %}
               <button type="submit" class="btn btn-sm btn-ghost-secondary btn-icon"
                       title="{% translate 'Take out of the team' %}" aria-label="{{ question }}"><i class="ti ti-x"></i></button>
