@@ -294,6 +294,26 @@ As built (`projects/tickets.py`, the one place for these rules):
 - The person who opened a ticket never sees its task through it (only if they are in the project's team anyway);
   admins and executives see a link to it on the ticket's page.
 
+## Release 1.6 decisions (external accounts)
+
+Status: **Done** on branch `v1.6`, not released yet. Asked by the owner on 2026-11-30, built with the recommended
+defaults.
+
+- A new role, "External (tickets only)" (`accounts/0009` only adds the choice: no SQL). Admins create these accounts
+  (Administration > Users); there is no sign-up.
+- An external account opens tickets, sees only its own, closes them, and reads its bell (ticket notifications only)
+  and its own profile and password. It never sees a project, task, person, team, Activity, Dashboard, export or
+  report, and gets no daily reminder (it has no task) and no email choices.
+- Deny by default: `accounts.middleware.ExternalAccountMiddleware` lets it reach only a short list of addresses (its
+  tickets, its bell, its account, logging out, the language); every other address is "Page not found", even a page
+  that would show it nothing, so a page added later can't leak anything. Its home page is its tickets.
+  `projects/tests/test_external.py` sends every address of the app (the admin panel too) as an external account.
+- Never a manager, a team member or an assignee (it is in none of the lists of people). Becoming external is refused
+  while the person manages or co-manages a project, has open tasks or is in a team; a superuser always stays an
+  admin. The People overview leaves them out.
+- Its files follow the task files' rule (any kind, up to 10 MB, always a download), and its open tickets count toward
+  the limit of 10, like everyone's.
+
 ## Decided later
 
 - Activity page (decided by the product owner on 2026-11-25): it stays as it is. Any teammate sees a person's

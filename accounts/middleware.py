@@ -7,6 +7,7 @@ The browser's own language isn't used: the app stays in English until people cho
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve
 from django.utils import translation
@@ -118,3 +119,32 @@ class ReadOnlyRoleMiddleware:
             return resolve(request.path_info).view_name in self.ALLOWED
         except Resolver404:
             return False
+
+
+class ExternalAccountMiddleware:
+    """Release 1.6: an external account (tickets only) reaches only the addresses listed here: its tickets, its bell
+    and its own account. Every other address is "Page not found", whatever it is, so a page added later can never
+    show it anything: deny by default. Its home page is its tickets. Placed after the read-only middleware."""
+
+    ALLOWED = {
+        "ticket_list", "ticket_new", "ticket_detail", "ticket_file", "ticket_close",
+        "notification_list", "notification_open", "notification_read_all",
+        "profile", "notification_settings", "password_change", "logout", "set_language", "healthz",
+        "password_reset", "password_reset_done", "password_reset_confirm", "password_reset_complete",
+    }
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated and user.is_external:
+            try:
+                name = resolve(request.path_info).view_name
+            except Resolver404:
+                name = None
+            if name == "home":
+                return redirect("ticket_list")
+            if name not in self.ALLOWED:
+                raise Http404(translation.gettext("Page not found."))
+        return self.get_response(request)

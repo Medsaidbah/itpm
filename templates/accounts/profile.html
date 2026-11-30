@@ -55,7 +55,11 @@
       </div>
     </form>
 
-    {# Which emails I want. The bell always shows everything. #}
+    {% comment %}
+      Which emails I want. The bell always shows everything. Not for an external account (release 1.6): these emails
+      are about projects and tasks, which it never has; its ticket emails always go.
+    {% endcomment %}
+    {% if not user.is_external %}
     <form method="post" action="{% url 'notification_settings' %}" class="card mt-4">
       {% csrf_token %}
       <div class="card-header">
@@ -72,6 +76,7 @@
         <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
       </div>
     </form>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -4010,3 +4010,21 @@ msgstr "Tâche faite"
 #, python-format
 msgid "To handle: %(count)s."
 msgstr "À traiter : %(count)s."
+
+#: accounts/models.py
+#, python-format
+msgid "they are in the team of %(count)s project(s)"
+msgstr "est dans l'équipe de %(count)s projet(s)"
+
+#: accounts/models.py
+#, python-format
+msgid "%(person)s can't become an external account yet: %(reasons)s. Hand them over first."
+msgstr "%(person)s ne peut pas encore devenir un compte externe : %(reasons)s. Transmettez-les d'abord."
+
+#: accounts/models.py
+msgid "External (tickets only)"
+msgstr "Externe (tickets seulement)"
+
+#: administration/forms.py
+msgid "An external account sees only its tickets and is in no team."
+msgstr "Un compte externe ne voit que ses tickets et n'est dans aucune équipe."

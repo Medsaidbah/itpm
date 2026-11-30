@@ -56,6 +56,7 @@ MIDDLEWARE = [
     "accounts.middleware.LanguageMiddleware",  # the language of each page (needs to know who is logged in)
     "accounts.middleware.PasswordChangeRequiredMiddleware",  # a temporary password must be replaced first
     "accounts.middleware.ReadOnlyRoleMiddleware",  # an executive (release 1.2) changes nothing
+    "accounts.middleware.ExternalAccountMiddleware",  # an external account (release 1.6) reaches only its tickets
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",

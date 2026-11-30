@@ -36,11 +36,13 @@
   them in the "Ticket queue": they make a task of one (in the project they choose, with its file), or close it with a
   reason; it also closes by itself when its task is done. The person who opened it can close it too, sees where it
   stands, and is told when it is taken in hand or closed. Executives read the queue.
+- **External accounts.** An admin can give an account the new role "External (tickets only)": that person opens
+  tickets and sees only their own, and nothing else of the app (no projects, tasks, people or reports).
 
 ### What MTNIMA needs to know
 
 - **No new settings.** `docker.env` stays exactly as it is.
-- **Three database migrations, `projects/0013`, `projects/0014` then `projects/0015`.** They apply by themselves when the new version
+- **Database migrations: `projects/0013`, `projects/0014`, `projects/0015` and `accounts/0009`.** They apply by themselves when the new version
   starts. Nothing is deleted, renamed or rewritten. From 1.4.0 or earlier, the migrations listed under 1.5.0 come first.
   - `projects/0013` adds one column to the projects and to their history (`requires_approval`, false for every
     existing project, so approval is off everywhere). The new task status and the new notification kinds only add
@@ -50,6 +52,7 @@
   - `projects/0015` creates the tickets table and its history (empty), and adds one empty column to the
     notifications; their rule "about a task or a project" becomes "about a task, a project or a ticket" (every
     existing notification meets it).
+  - `accounts/0009` only adds the "External (tickets only)" role to the list of roles: no SQL, no data changed.
 - **How to update:** back up the database and the `itpm_media` volume first, keep the 1.5.0 image, then start the new
   image with the same `docker.env` and volumes.
 - **Going back to 1.5.0** works on the same database (it ignores the new column, and the database fills in "off" when
@@ -57,7 +60,8 @@
   know that status, and the board and the printed report of its project would fail to open. Approval notifications
   made meanwhile would read there as task assignments. Archived projects and tasks reappear in 1.5.0 as ordinary,
   editable ones (1.5.0 ignores the new columns); restoring them first avoids surprises. Tickets stay in the database
-  but 1.5.0 has no page for them, and their notifications don't show in its bell.
+  but 1.5.0 has no page for them, and their notifications don't show in its bell. Give every external
+  account another role first: 1.5.0 doesn't know that role.
 
 ## 1.5.0 (2026-11-24)
 

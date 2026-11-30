@@ -20,8 +20,8 @@ class RoleTests(TestCase):
         boss = User.objects.create_superuser("boss", "boss@example.com", role="user")
         self.assertEqual(boss.role, "admin")
 
-    def test_three_roles_admin_user_and_executive(self):
-        self.assertEqual(User.Role.values, ["admin", "user", "executive"])
+    def test_the_roles_admin_user_executive_and_external(self):
+        self.assertEqual(User.Role.values, ["admin", "user", "executive", "external"])  # (external: release 1.6)
         self.assertEqual(User().role, "user")  # new people are users
         self.assertTrue(User(role="admin").is_admin)
         self.assertFalse(User(role="user").is_admin)

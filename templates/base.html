@@ -82,7 +82,9 @@
             </a>
             <div class="dropdown-menu dropdown-menu-end">
               <a href="{% url 'profile' %}" class="dropdown-item"><i class="ti ti-user me-2"></i>{% translate "My profile" %}</a>
+              {% if not user.is_external %}
               <a href="{% url 'feedback' %}?from={{ request.get_full_path|urlencode }}" class="dropdown-item"><i class="ti ti-message-star me-2"></i>{% translate "Give feedback" %}</a>
+              {% endif %}
               <div class="dropdown-divider"></div>
               {# The language switch: the choice is saved in the profile, so emails use it too #}
               <h6 class="dropdown-header">{% translate "Language" %}</h6>
@@ -113,6 +115,8 @@
         {# Main menu. Each page fills in one nav_ block with "active" to underline its menu item. #}
         <div class="collapse navbar-collapse" id="main-menu">
           <ul class="navbar-nav">
+            {# Release 1.6: an external account sees only its tickets (accounts.middleware.ExternalAccountMiddleware) #}
+            {% if not user.is_external %}
             <li class="nav-item {% block nav_home %}{% endblock %}">
               <a class="nav-link" href="{% url 'home' %}"><i class="ti ti-home me-2"></i>{% translate "Home" %}</a>
             </li>
@@ -125,15 +129,18 @@
             <li class="nav-item {% block nav_activity %}{% endblock %}">
               <a class="nav-link" href="{% url 'activity' %}"><i class="ti ti-activity me-2"></i>{% translate "Activity" %}</a>
             </li>
+            {% endif %}
             {# Release 1.6: tickets for the IT team (an executive reads the queue instead: see below) #}
             {% if not user.is_read_only %}
             <li class="nav-item {% block nav_tickets %}{% endblock %}">
               <a class="nav-link" href="{% url 'ticket_list' %}"><i class="ti ti-ticket me-2"></i>{% translate "Tickets" %}</a>
             </li>
             {% endif %}
+            {% if not user.is_external %}
             <li class="nav-item {% block nav_dashboard %}{% endblock %}">
               <a class="nav-link" href="{% url 'dashboard' %}"><i class="ti ti-chart-bar me-2"></i>{% translate "Dashboard" %}</a>
             </li>
+            {% endif %}
             {# Release 1.6: the queue of tickets, handled by admins, read by executives #}
             {% if user.sees_everything %}
             <li class="nav-item {% block nav_ticket_queue %}{% endblock %}">

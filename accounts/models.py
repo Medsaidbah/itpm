@@ -30,6 +30,8 @@ class User(AbstractUser):
         USER = "user", gettext_lazy("User")
         # Release 1.2: sees every project, team, figure and activity, and changes nothing (see is_read_only)
         EXECUTIVE = "executive", gettext_lazy("Executive (read-only)")
+        # Release 1.6: someone outside the ministry who opens tickets and sees only them (ExternalAccountMiddleware)
+        EXTERNAL = "external", gettext_lazy("External (tickets only)")
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.USER)
     phone = models.CharField(max_length=30, blank=True, validators=[validate_phone])
@@ -61,6 +63,12 @@ class User(AbstractUser):
     @property
     def is_executive(self):
         return self.role == self.Role.EXECUTIVE
+
+    @property
+    def is_external(self):
+        """Release 1.6: an external account reaches only its own tickets and its own account
+        (accounts.middleware.ExternalAccountMiddleware); it is in no team and is given nothing."""
+        return self.role == self.Role.EXTERNAL
 
     @property
     def sees_everything(self):
@@ -176,8 +184,9 @@ def leaves_no_active_admin(person, role, is_active):
 
 
 def people_who_can_work():
-    """The people who can manage a project, be in a team or be given tasks: active accounts, never executives."""
-    return User.objects.filter(is_active=True).exclude(role=User.Role.EXECUTIVE)
+    """The people who can manage a project, be in a team or be given tasks: active accounts, never executives nor
+    (release 1.6) external accounts."""
+    return User.objects.filter(is_active=True).exclude(role__in=[User.Role.EXECUTIVE, User.Role.EXTERNAL])
 
 
 def why_not_executive(person):
@@ -198,17 +207,37 @@ def why_not_executive(person):
     return reasons
 
 
-def executive_role_error(person, role, is_superuser=False):
+def why_not_external(person):
+    """Release 1.6: what stops this person from becoming an external account (tickets only): the same as for an
+    executive, and the teams they are in (an external account is in no team)."""
+    from projects.models import ProjectMember
+
+    reasons = why_not_executive(person)
+    teams = ProjectMember.objects.filter(user=person).count()
+    if teams:
+        reasons.append(gettext("they are in the team of %(count)s project(s)") % {"count": teams})
+    return reasons
+
+
+def role_change_error(person, role, is_superuser=False):
     """The message when giving this role is refused, or None. A superuser is always an admin; someone who manages
-    a project, co-manages one or has open tasks must hand them over before becoming an executive."""
-    if role != User.Role.EXECUTIVE:
+    a project, co-manages one or has open tasks must hand them over before becoming an executive or (release 1.6)
+    an external account, who must also be in no team."""
+    if role not in (User.Role.EXECUTIVE, User.Role.EXTERNAL):
         return None
     if is_superuser:
         return gettext("This account was made with the createsuperuser command, so it is always an admin.")
-    reasons = why_not_executive(person) if person.pk else []
+    separator = pgettext("separator between items of a list", ", ")
+    if role == User.Role.EXECUTIVE:
+        reasons = why_not_executive(person) if person.pk else []
+        if reasons:
+            return gettext("%(person)s can't become an executive yet: %(reasons)s. Give them to someone else "
+                           "first.") % {"person": person, "reasons": separator.join(reasons)}
+        return None
+    reasons = why_not_external(person) if person.pk else []
     if reasons:
-        return gettext("%(person)s can't become an executive yet: %(reasons)s. Give them to someone else first.") % {
-            "person": person, "reasons": pgettext("separator between items of a list", ", ").join(reasons)}
+        return gettext("%(person)s can't become an external account yet: %(reasons)s. Hand them over first.") % {
+            "person": person, "reasons": separator.join(reasons)}
     return None
 
 

@@ -4182,3 +4182,21 @@ msgstr "أُنشئت مهمة"
 #, python-format
 msgid "To handle: %(count)s."
 msgstr "للمعالجة: %(count)s."
+
+#: accounts/models.py
+#, python-format
+msgid "they are in the team of %(count)s project(s)"
+msgstr "عضو في فرق مشاريع: %(count)s"
+
+#: accounts/models.py
+#, python-format
+msgid "%(person)s can't become an external account yet: %(reasons)s. Hand them over first."
+msgstr "لا يمكن أن يصبح %(person)s حسابًا خارجيًا بعد: %(reasons)s. سلّمها لغيره أولًا."
+
+#: accounts/models.py
+msgid "External (tickets only)"
+msgstr "خارجي (التذاكر فقط)"
+
+#: administration/forms.py
+msgid "An external account sees only its tickets and is in no team."
+msgstr "الحساب الخارجي لا يرى إلا تذاكره وليس في أي فريق."

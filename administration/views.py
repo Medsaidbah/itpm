@@ -188,7 +188,8 @@ def user_detail(request, pk):
     for project in managed + member:
         project.open_count = open_per_project.get(project.pk, 0)
 
-    add_form = AddToProjectForm(person=person) if person.is_active and not person.is_executive else None
+    add_form = (AddToProjectForm(person=person)
+                if person.is_active and not person.is_executive and not person.is_external else None)
     context = {
         "section": "users",
         "person": person,
@@ -397,7 +398,7 @@ def sees_everything_required(view):
 def people_overview(request):
     """Every active person's contribution in figures (projects/contributions.py), for admins and executives.
     Executives aren't listed: they do no project work. Sorted by name: it is an overview, not a ranking."""
-    people = list(User.objects.filter(is_active=True).exclude(role=User.Role.EXECUTIVE)
+    people = list(User.objects.filter(is_active=True).exclude(role__in=[User.Role.EXECUTIVE, User.Role.EXTERNAL])
                   .order_by("first_name", "last_name", "username"))
     figures = figures_for(person.pk for person in people)
     context = {"rows": [(person, figures[person.pk]) for person in people]}
