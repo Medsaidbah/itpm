@@ -16,15 +16,17 @@
 <div class="row row-cards mb-4">
   {% for kpi in kpis %}
   <div class="col-6 col-md-4 col-xl">
-    <div class="card card-sm h-100">
+    {# Release 1.6: a number with a list behind it opens that list #}
+    {% if kpi.url %}<a href="{{ kpi.url }}" class="card card-sm card-link clickable-card h-100 text-reset">{% else %}<div class="card card-sm h-100">{% endif %}
       <div class="card-body">
         <div class="subheader">
           {% if kpi.warn and kpi.value %}<i class="ti ti-alert-triangle text-danger me-1"></i>{% endif %}{{ kpi.label }}
+          {% if kpi.url %}<i class="ti ti-chevron-right float-end go" aria-hidden="true"></i>{% endif %}
         </div>
         <div class="h1 mb-0"{% if kpi.note %} dir="ltr"{% endif %}>{{ kpi.value }}</div>
         {% if kpi.note %}<div class="text-secondary small">{{ kpi.note }}</div>{% endif %}
       </div>
-    </div>
+    {% if kpi.url %}</a>{% else %}</div>{% endif %}
   </div>
   {% endfor %}
 </div>
@@ -51,7 +53,7 @@
             <thead><tr><th>{% translate "Person" %}</th><th class="text-end">{% translate "On time" %}</th><th class="text-end">{% translate "Overdue" %}</th></tr></thead>
             <tbody>
               {% for row in workload %}
-              <tr><td>{{ row.name }}</td><td class="text-end">{{ row.on_time }}</td><td class="text-end">{{ row.late }}</td></tr>
+              <tr data-href="{{ row.url }}"><td><a href="{{ row.url }}">{{ row.name }}</a></td><td class="text-end">{{ row.on_time }}</td><td class="text-end">{{ row.late }}</td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -102,7 +104,7 @@
           <thead><tr><th>{% translate "Task" %}</th><th class="d-none d-sm-table-cell">{% translate "Assigned to" %}</th><th class="text-end">{% translate "Late by" %}</th></tr></thead>
           <tbody>
             {% for task in oldest_overdue %}
-            <tr>
+            <tr data-href="{{ task.get_absolute_url }}">
               <td>
                 <a href="{{ task.get_absolute_url }}"><bdi>{{ task.title }}</bdi></a>
                 <div class="small text-secondary"><bdi>{{ task.project }}</bdi></div>
@@ -215,6 +217,9 @@
           maintainAspectRatio: false,
           datasets: { bar: { maxBarThickness: 24, borderColor: SURFACE, borderWidth: 1, borderSkipped: false, borderRadius: outerEndRadius } },
           interaction: { mode: "index", axis: "y", intersect: false },  // one tooltip shows both numbers
+          // Release 1.6: a person's bar opens their open tasks
+          onClick: function (event, elements) { if (elements.length) location.href = workload[elements[0].index].url; },
+          onHover: function (event, elements) { event.native.target.style.cursor = elements.length ? "pointer" : "default"; },
           plugins: { legend: { position: "top", align: "start", labels: { boxWidth: 12, boxHeight: 12 } } },
           scales: {
             // In Arabic the bars grow from the right, next to the names

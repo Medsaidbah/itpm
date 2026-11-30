@@ -68,8 +68,9 @@ class DashboardTests(TeamTestCase):
         self.assertEqual(numbers["Open tasks"], 3)
         self.assertEqual(numbers["Overdue tasks"], 1)
         self.assertEqual(context["workload"], [
-            {"name": "Sara Ben", "on_time": 1, "late": 1},
-            {"name": "Unassigned", "on_time": 1, "late": 0},  # unassigned work comes last
+            {"name": "Sara Ben", "on_time": 1, "late": 1, "url": f"/tasks/?assignee={self.sara.pk}&projects=active"},
+            {"name": "Unassigned", "on_time": 1, "late": 0,  # unassigned work comes last
+             "url": "/tasks/?assignee=none&projects=active"},  # (release 1.6: each bar opens those tasks)
         ])
 
 

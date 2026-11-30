@@ -4241,3 +4241,7 @@ msgstr "Filtrer et grouper"
 #: templates/projects/task_list.html
 msgid "Every task of the projects you can see. Filter them, sort them by a column, or group them."
 msgstr "Toutes les tâches des projets que vous voyez. Filtrez-les, triez-les par colonne ou groupez-les."
+
+#: projects/views.py
+msgid "Active projects only"
+msgstr "Projets actifs seulement"

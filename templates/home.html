@@ -90,7 +90,7 @@
       </thead>
       <tbody>
         {% for task in next_tasks %}
-        <tr>
+        <tr data-href="{{ task.get_absolute_url }}">
           <td><a href="{{ task.get_absolute_url }}"><bdi>{{ task.title }}</bdi></a></td>
           <td><a href="{{ task.project.get_absolute_url }}" class="text-secondary"><bdi>{{ task.project }}</bdi></a></td>
           <td><span class="badge bg-{{ task.status_color }}-lt">{{ task.get_status_display }}</span></td>

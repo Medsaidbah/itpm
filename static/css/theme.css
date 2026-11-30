@@ -129,3 +129,18 @@ h1, h2, h3, h4, .page-title, .card-title { color: var(--ddi-green-950); }
 /* ---------- Lists that can be grouped (release 1.6, projects/listing.py): the title row of each group ---------- */
 .list-group-row td { background: #eef3f0 !important; font-weight: 700; color: var(--ddi-green-950); }
 .sort-header:hover { text-decoration: underline !important; }
+
+/* ---------- What can be clicked (release 1.6): shown the same way everywhere ----------
+   A link in the content is coloured and underlined when the pointer is on it; a row or a card that opens a page has the
+   hand pointer, a light green background and an arrow at its end; a badge (a status, a priority) is never a link. */
+.page-body a:not(.btn):not(.nav-link):not(.dropdown-item):not(.card-link):not(.list-group-item):not(.badge):hover { text-decoration: underline; }
+[data-href] { cursor: pointer; }
+tr[data-href]:hover > td { background-color: #eaf4ee !important; }
+tr[data-href] > td:last-child::after { content: "›"; color: var(--ddi-green-700); font-weight: 700; padding-inline-start: .5rem; opacity: 0; }
+[dir="rtl"] tr[data-href] > td:last-child::after { content: "‹"; }
+tr[data-href]:hover > td:last-child::after { opacity: 1; }
+.clickable-card { transition: box-shadow .15s, transform .15s; }
+.clickable-card:hover { box-shadow: 0 4px 14px rgba(7, 61, 38, .14); transform: translateY(-1px); text-decoration: none; }
+.clickable-card .go { color: var(--ddi-green-700); }
+.badge { cursor: default; }
+a .badge, .badge[href] { cursor: pointer; }

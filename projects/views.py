@@ -1146,6 +1146,8 @@ def task_list_controls(request):
                lambda tasks, value: dues[value](tasks)),
         Filter("milestone", _("Milestones"), lambda: [("yes", _("Milestones only"))],
                lambda tasks, value: tasks.filter(is_milestone=True)),
+        Filter("projects", _("Projects"), lambda: [("active", _("Active projects only"))],
+               lambda tasks, value: tasks.filter(project__status__in=Project.ACTIVE_STATUSES)),
     ]
     sorts = [
         Sort("title", _("Task"), ("title",)),
@@ -1192,14 +1194,18 @@ def dashboard(request):
         .order_by("-total")
     )
     names = {user.pk: str(user) for user in get_user_model().objects.filter(pk__in=[r["assignee"] for r in rows])}
+    # Release 1.6: each person's bar opens their open tasks on the Tasks page
+    tasks_url = reverse("task_list")
     workload = [
-        {"name": names[r["assignee"]], "on_time": r["total"] - r["late"], "late": r["late"]}
+        {"name": names[r["assignee"]], "on_time": r["total"] - r["late"], "late": r["late"],
+         "url": f"{tasks_url}?assignee={r['assignee']}&projects=active"}
         for r in rows if r["assignee"]
     ]
     unassigned = [r for r in rows if not r["assignee"]]
     if unassigned:  # unassigned work goes last
         r = unassigned[0]
-        workload.append({"name": _("Unassigned"), "on_time": r["total"] - r["late"], "late": r["late"]})
+        workload.append({"name": _("Unassigned"), "on_time": r["total"] - r["late"], "late": r["late"],
+                         "url": f"{tasks_url}?assignee=none&projects=active"})
 
     # Tasks finished per week, for the last 8 weeks (weeks start on Monday)
     first_monday = today - timedelta(days=today.weekday(), weeks=7)
@@ -1229,13 +1235,18 @@ def dashboard(request):
     for task in oldest_overdue:
         task.days_late = (today - task.due_date).days
 
+    # Release 1.6: each number opens the list it counts (the project list, the Tasks page)
+    projects_url, tasks_url = reverse("project_list"), reverse("task_list")
     kpis = [
-        {"label": _("Active projects"), "value": active_projects.count()},
-        {"label": _("Late projects"), "value": active_projects.filter(end_date__lt=today).count(), "warn": True},
+        {"label": _("Active projects"), "value": active_projects.count(), "url": projects_url},
+        {"label": _("Late projects"), "value": active_projects.filter(end_date__lt=today).count(), "warn": True,
+         "url": f"{projects_url}?status=late"},
         # Behind schedule and not late (the same rule as the project list and the home page)
-        {"label": _("Behind schedule"), "value": projects.behind_schedule().count(), "warn": True},
-        {"label": _("Open tasks"), "value": open_tasks.count()},
-        {"label": _("Overdue tasks"), "value": overdue_tasks.count(), "warn": True},
+        {"label": _("Behind schedule"), "value": projects.behind_schedule().count(), "warn": True,
+         "url": f"{projects_url}?status=behind"},
+        {"label": _("Open tasks"), "value": open_tasks.count(), "url": f"{tasks_url}?projects=active"},
+        {"label": _("Overdue tasks"), "value": overdue_tasks.count(), "warn": True,
+         "url": f"{tasks_url}?state=late&projects=active"},
         {"label": _("Done in the last 30 days"),
          "value": tasks.filter(completed_at__gte=timezone.now() - timedelta(days=30)).count()},
     ]
@@ -1246,7 +1257,8 @@ def dashboard(request):
         note = ngettext("%(with_budget)s of %(total)s active project has a budget",
                         "%(with_budget)s of %(total)s active projects have a budget", money["total"]) % money
         kpis += [
-            {"label": _("Budget of the active projects"), "value": format_mru(money["total_budget"] or 0), "note": note},
+            {"label": _("Budget of the active projects"), "value": format_mru(money["total_budget"] or 0), "note": note,
+             "url": projects_url},
         ]
     context = {
         # The headline numbers; "warn" adds a warning icon when the number isn't zero

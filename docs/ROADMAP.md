@@ -342,6 +342,15 @@ Asked by the owner, built with the recommended defaults, on branch `v1.6`, not r
   project, person or priority); the project list (also manager, type and priority; sorts; groups by status, manager,
   type or priority; its Excel export follows the same filters and order); the ticket queue (state, opened by, words;
   groups by status or opener). A project's page links to its tasks on the Tasks page ("Filter and group").
+- **Clickable elements** (**Done**). One rule and one look: a row or a card that opens a page carries its address
+  (`data-href`, opened by one script of the page frame, anywhere but on its own links, buttons and fields; Ctrl+click
+  opens a new tab; its main link stays for the keyboard); it shows the hand pointer, a light green background and an
+  arrow; content links are underlined under the pointer; badges are never links. Rows that open their page: the project
+  list, the Tasks page, a project's tasks and a task's subtasks, My tasks, the home page's next tasks, the Dashboard's
+  late tasks and workload, the ticket lists. The Dashboard's numbers open the lists they count (the Tasks page got an
+  "Active projects only" filter so the numbers and the lists agree), and each workload bar opens that person's open
+  tasks. A project's late-task number opens those tasks; the manager's and the people's names link to their pages
+  (only for the people who may open them, as everywhere).
 
 ## Decided later
 

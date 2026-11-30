@@ -219,6 +219,19 @@
         });
       }, 0);
     });
+    // Release 1.6: a row (or a card) with data-href opens its page when it is clicked anywhere but on one of its own
+    // links, buttons or fields; Ctrl+click (or the middle button) opens it in a new tab. Its main link stays, for the
+    // keyboard. Selecting text in it doesn't open it.
+    document.addEventListener("click", function (event) {
+      var row = event.target.closest("[data-href]");
+      if (!row || event.target.closest("a, button, input, select, textarea, label, form")) return;
+      if (String(window.getSelection())) return;
+      if (event.ctrlKey || event.metaKey) window.open(row.dataset.href, "_blank"); else location.href = row.dataset.href;
+    });
+    document.addEventListener("auxclick", function (event) {
+      var row = event.target.closest("[data-href]");
+      if (row && event.button === 1 && !event.target.closest("a, button")) window.open(row.dataset.href, "_blank");
+    });
     // The Back button can show a page from the browser's memory: switch the buttons back on.
     window.addEventListener("pageshow", function (event) {
       if (event.persisted) {

@@ -26,7 +26,7 @@
     <table class="table card-table table-vcenter">
       <tbody>
         {% for task in tasks %}
-        <tr>
+        <tr data-href="{{ task.get_absolute_url }}">
           <td>
             <div class="d-flex align-items-start">
               {% if task.is_milestone %}<i class="ti ti-flag text-orange me-1 mt-1" title="{% translate 'Milestone' %}"></i>{% endif %}

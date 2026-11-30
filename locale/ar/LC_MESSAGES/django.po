@@ -4413,3 +4413,7 @@ msgstr "تصفية وتجميع"
 #: templates/projects/task_list.html
 msgid "Every task of the projects you can see. Filter them, sort them by a column, or group them."
 msgstr "كل مهام المشاريع التي تراها. صفّها أو رتّبها حسب عمود أو جمّعها."
+
+#: projects/views.py
+msgid "Active projects only"
+msgstr "المشاريع النشطة فقط"

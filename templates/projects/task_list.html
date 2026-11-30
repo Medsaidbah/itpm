@@ -30,7 +30,7 @@
         {% for title, rows in controls.grouped %}
         {% if title %}<tr class="list-group-row"><td colspan="6"><bdi>{{ title }}</bdi> <span class="text-secondary fw-normal">· {{ rows|length }}</span></td></tr>{% endif %}
         {% for task in rows %}
-        <tr>
+        <tr data-href="{{ task.get_absolute_url }}">
           <td>
             {% if task.is_milestone %}<i class="ti ti-flag text-orange me-1" title="{% translate 'Milestone' %}"></i>{% endif %}
             <a href="{{ task.get_absolute_url }}"><bdi>{{ task.title }}</bdi></a>

@@ -1,5 +1,5 @@
 {% load i18n people %}{# One row of a task table. Subtasks are indented under their main task. #}
-<tr>
+<tr data-href="{{ task.get_absolute_url }}">
   <td>
     <div class="d-flex align-items-start">
       {# In Arabic (right to left) the arrow turns around: ↲ #}
@@ -12,7 +12,7 @@
   </td>
   <td><span class="badge bg-{{ task.status_color }}-lt">{{ task.get_status_display }}</span></td>
   <td class="d-none d-sm-table-cell">
-    {% if task.assignee %}<span class="d-inline-flex align-items-center gap-2">{% avatar task.assignee "xs" %}{{ task.assignee }}</span>{% else %}<span class="text-secondary">{% translate "Unassigned" %}</span>{% endif %}
+    {% if task.assignee %}<span class="d-inline-flex align-items-center gap-2">{% avatar task.assignee "xs" %}{% person_link task.assignee %}</span>{% else %}<span class="text-secondary">{% translate "Unassigned" %}</span>{% endif %}
   </td>
   <td {% if task.is_overdue %}class="text-danger"{% endif %}>{{ task.due_date|date:_("d M Y")|default:_("No date") }}</td>
 </tr>

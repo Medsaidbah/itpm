@@ -19,7 +19,9 @@ BEHIND_BADGE = '<span class="badge bg-orange-lt"><i class="ti ti-clock-exclamati
 def list_row(response, project):
     """This project's row in the project list, from <tr> to </tr>."""
     html = response.content.decode()
-    return re.search(rf'<tr[^>]*>\s*<td><a href="/projects/{project.pk}/">.*?</tr>', html, re.S).group(0)
+    row = re.search(rf'<tr[^>]*>\s*<td><a href="/projects/{project.pk}/">.*?</tr>', html, re.S).group(0)
+    # (release 1.6: each row also opens its project, data-href; left out here, the tests read the row's colour)
+    return re.sub(r' data-href="[^"]*"', "", row, count=1)
 
 
 def attention_item(response, project):

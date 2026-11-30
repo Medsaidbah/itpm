@@ -55,7 +55,7 @@
         <div class="datagrid">
           <div class="datagrid-item">
             <div class="datagrid-title">{% translate "Manager" %}</div>
-            <div class="datagrid-content">{{ project.manager }}</div>
+            <div class="datagrid-content">{% person_link project.manager %}</div>
           </div>
           <div class="datagrid-item">
             <div class="datagrid-title">{% translate "Start date" %}</div>
@@ -67,7 +67,7 @@
           </div>
           <div class="datagrid-item">
             <div class="datagrid-title">{% translate "Overdue tasks" %}</div>
-            <div class="datagrid-content {% if project.task_overdue %}text-danger{% endif %}">{{ project.task_overdue }}</div>
+            <div class="datagrid-content {% if project.task_overdue %}text-danger{% endif %}">{% if project.task_overdue %}<a href="{% url 'task_list' %}?project={{ project.pk }}&amp;state=late" class="text-danger" id="late-tasks-link">{{ project.task_overdue }}</a>{% else %}0{% endif %}</div>
           </div>
           {% include "includes/project_money.html" with project=project can_see_budget=can_see_budget %}
           {% if project.requires_approval %}

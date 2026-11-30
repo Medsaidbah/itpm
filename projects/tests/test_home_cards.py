@@ -201,9 +201,10 @@ class DashboardCardTests(CardsTestCase):
     def test_the_dashboard_counts_the_projects_behind_schedule(self):
         self.login(self.omar)
         html = self.client.get("/dashboard/").content.decode()
-        card = re.search(r'</i>Behind schedule\s*</div>\s*<div class="h1 mb-0">(\d+)</div>', html)
+        # (release 1.6: each card is a link, with an arrow after its name)
+        card = re.search(r'</i>Behind schedule\s*(?:<i [^>]*></i>\s*)?</div>\s*<div class="h1 mb-0">(\d+)</div>', html)
         self.assertEqual(card.group(1), "1")
-        late = re.search(r'</i>Late projects\s*</div>\s*<div class="h1 mb-0">(\d+)</div>', html)
+        late = re.search(r'</i>Late projects\s*(?:<i [^>]*></i>\s*)?</div>\s*<div class="h1 mb-0">(\d+)</div>', html)
         self.assertEqual(late.group(1), "2")
 
 

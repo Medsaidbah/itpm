@@ -35,7 +35,7 @@
         {% for title, rows in controls.grouped %}
         {% if title %}<tr class="list-group-row"><td colspan="4"><bdi>{{ title }}</bdi> <span class="text-secondary fw-normal">· {{ rows|length }}</span></td></tr>{% endif %}
         {% for ticket in rows %}
-        <tr>
+        <tr data-href="{{ ticket.get_absolute_url }}">
           <td><a href="{{ ticket.get_absolute_url }}"><bdi>{{ ticket.title }}</bdi></a>{% if ticket.file %} <i class="ti ti-paperclip text-secondary" title="{% translate 'File' %}"></i>{% endif %}</td>
           <td class="d-none d-sm-table-cell">{{ ticket.opened_by|default:_("A deleted user") }}</td>
           <td class="d-none d-sm-table-cell text-secondary text-nowrap">{{ ticket.created_at|date:_("d M Y") }}</td>

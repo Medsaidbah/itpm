@@ -37,7 +37,7 @@
       </thead>
       <tbody>
         {% for ticket in tickets %}
-        <tr>
+        <tr data-href="{{ ticket.get_absolute_url }}">
           <td><a href="{{ ticket.get_absolute_url }}"><bdi>{{ ticket.title }}</bdi></a></td>
           <td class="d-none d-sm-table-cell text-secondary text-nowrap">{{ ticket.created_at|date:_("d M Y") }}</td>
           <td><span class="badge bg-{{ ticket.status_color }}-lt">{{ ticket.get_status_display }}</span></td>

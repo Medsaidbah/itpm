@@ -47,6 +47,9 @@
   project, person, status, priority, due date or milestone, search the titles, sort by any column, and group by
   status, project, person or priority. The project list (and its Excel export) and the ticket queue get the same
   controls. The address keeps your choices, so you can bookmark a view.
+- **Clickable everywhere it helps.** A whole row of a list opens its project, task or ticket; the Dashboard's numbers
+  and each person's workload bar open the matching list; names open people's pages. What can be clicked looks the same
+  everywhere (the hand pointer, a light green row, an arrow).
 
 ### What MTNIMA needs to know
 
