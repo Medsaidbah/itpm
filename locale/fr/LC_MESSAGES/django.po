@@ -3758,3 +3758,255 @@ msgstr "Toutes les demandes envoyées à l'équipe informatique. Votre rôle ne 
 #: templates/projects/request_queue.html
 msgid "No request here."
 msgstr "Aucune demande ici."
+
+#: projects/emails.py
+#, python-format
+msgid "New ticket: %(title)s"
+msgstr "Nouveau ticket : %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(person)s opened the ticket “%(title)s”."
+msgstr "%(person)s a ouvert le ticket « %(title)s »."
+
+#: projects/emails.py
+msgid "Open it to make it a task, or close it."
+msgstr "Ouvrez-le pour en faire une tâche, ou fermez-le."
+
+#: projects/emails.py
+#, python-format
+msgid "Ticket taken in hand: %(title)s"
+msgstr "Ticket pris en charge : %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s made a task from your ticket “%(title)s”."
+msgstr "%(actor)s a fait une tâche de votre ticket « %(title)s »."
+
+#: projects/emails.py
+msgid "The IT team is working on it. You will be told when it is closed."
+msgstr "L'équipe informatique s'en occupe. Vous serez prévenu quand il sera fermé."
+
+#: projects/emails.py
+#, python-format
+msgid "Your ticket “%(title)s” is closed: the work is done."
+msgstr "Votre ticket « %(title)s » est fermé : le travail est fait."
+
+#: projects/emails.py
+#, python-format
+msgid "Ticket closed: %(title)s"
+msgstr "Ticket fermé : %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s closed your ticket “%(title)s”."
+msgstr "%(actor)s a fermé votre ticket « %(title)s »."
+
+#: projects/forms.py
+msgid "Why is it closed?"
+msgstr "Pourquoi est-il fermé ?"
+
+#: projects/forms.py
+msgid "The person who opened the ticket reads it."
+msgstr "La personne qui a ouvert le ticket la lit."
+
+#: projects/forms.py
+msgid "Say why the ticket is closed."
+msgstr "Dites pourquoi le ticket est fermé."
+
+#: projects/models.py
+msgid "Closed"
+msgstr "Fermé"
+
+#: projects/models.py
+msgid "A new ticket was opened"
+msgstr "Un nouveau ticket a été ouvert"
+
+#: projects/models.py
+msgid "A task was made from your ticket"
+msgstr "Une tâche a été faite de votre ticket"
+
+#: projects/models.py
+msgid "Your ticket was closed"
+msgstr "Votre ticket a été fermé"
+
+#: projects/tickets.py
+#, python-format
+msgid "Ticket \"%(title)s\" opened. The IT team will look at it."
+msgstr "Ticket « %(title)s » ouvert. L'équipe informatique va l'examiner."
+
+#: projects/tickets.py
+#, python-format
+msgid "You already have %(limit)s open tickets. Open a new one once one of them is closed."
+msgstr "Vous avez déjà %(limit)s tickets ouverts. Ouvrez-en un nouveau quand l'un d'eux sera fermé."
+
+#: projects/tickets.py
+msgid "This ticket has no file."
+msgstr "Ce ticket n'a pas de fichier."
+
+#: projects/tickets.py
+msgid "Only admins and executives see the tickets of everyone."
+msgstr "Seuls les administrateurs et les dirigeants voient les tickets de tout le monde."
+
+#: projects/tickets.py
+msgid "Open, a task was made"
+msgstr "Ouverts, une tâche a été faite"
+
+#: projects/tickets.py
+msgid "Open, to handle"
+msgstr "Ouverts, à traiter"
+
+#: projects/tickets.py
+msgid "All tickets"
+msgstr "Tous les tickets"
+
+#: projects/tickets.py
+msgid "Only admins make tasks of tickets."
+msgstr "Seuls les administrateurs font des tâches des tickets."
+
+#: projects/tickets.py
+msgid "This ticket is closed or already has a task."
+msgstr "Ce ticket est fermé ou a déjà une tâche."
+
+#: projects/tickets.py
+#, python-format
+msgid "From the ticket of %(person)s, opened on %(date)s."
+msgstr "D'après le ticket de %(person)s, ouvert le %(date)s."
+
+#: projects/tickets.py
+msgid "This ticket is already closed."
+msgstr "Ce ticket est déjà fermé."
+
+#: projects/tickets.py
+msgid "Only admins and the person who opened the ticket close it."
+msgstr "Seuls les administrateurs et la personne qui a ouvert le ticket le ferment."
+
+#: projects/tickets.py
+#, python-format
+msgid "Ticket \"%(title)s\" closed."
+msgstr "Ticket « %(title)s » fermé."
+
+#: templates/base.html
+msgid "Ticket queue"
+msgstr "File des tickets"
+
+#: templates/base.html
+msgid "Tickets"
+msgstr "Tickets"
+
+#: templates/emails/ticket_event.html
+msgid "Open the ticket"
+msgstr "Ouvrir le ticket"
+
+#: templates/emails/ticket_event.html
+msgid "You get this email when a ticket is opened for the IT team, or when yours is taken in hand or closed."
+msgstr "Vous recevez cet e-mail quand un ticket est ouvert pour l'équipe informatique, ou quand le vôtre est pris en charge ou fermé."
+
+#: templates/emails/ticket_event.txt
+#, python-format
+msgid "Open the ticket: %(link)s"
+msgstr "Ouvrir le ticket : %(link)s"
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(person)s</bdi> opened the ticket “<bdi>%(title)s</bdi>”."
+msgstr "<bdi>%(person)s</bdi> a ouvert le ticket « <bdi>%(title)s</bdi> »."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "The IT team took your ticket “<bdi>%(title)s</bdi>” in hand."
+msgstr "L'équipe informatique a pris en charge votre ticket « <bdi>%(title)s</bdi> »."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "Your ticket “<bdi>%(title)s</bdi>” is closed."
+msgstr "Votre ticket « <bdi>%(title)s</bdi> » est fermé."
+
+#: templates/projects/ticket_detail.html
+msgid "Close the ticket"
+msgstr "Fermer le ticket"
+
+#: templates/projects/ticket_detail.html
+#, python-format
+msgid "Closed on %(date)s by %(person)s."
+msgstr "Fermé le %(date)s par %(person)s."
+
+#: templates/projects/ticket_detail.html
+#, python-format
+msgid "Closed on %(date)s: the work is done."
+msgstr "Fermé le %(date)s : le travail est fait."
+
+#: templates/projects/ticket_detail.html
+msgid "Make it a task"
+msgstr "En faire une tâche"
+
+#: templates/projects/ticket_detail.html
+msgid "Make the task"
+msgstr "Créer la tâche"
+
+#: templates/projects/ticket_detail.html
+msgid "My tickets"
+msgstr "Mes tickets"
+
+#: templates/projects/ticket_detail.html
+#, python-format
+msgid "Open: taken in hand on %(date)s, the IT team is working on it."
+msgstr "Ouvert : pris en charge le %(date)s, l'équipe informatique s'en occupe."
+
+#: templates/projects/ticket_detail.html
+msgid "Open: the IT team will look at it."
+msgstr "Ouvert : l'équipe informatique va l'examiner."
+
+#: templates/projects/ticket_detail.html
+msgid "Opened by"
+msgstr "Ouvert par"
+
+#: templates/projects/ticket_detail.html
+msgid "Opened on"
+msgstr "Ouvert le"
+
+#: templates/projects/ticket_detail.html
+msgid "Ticket"
+msgstr "Ticket"
+
+#: templates/projects/ticket_form.html
+msgid "Ask the IT team for something. An admin looks at every ticket: it may become a task, and it is closed when the work is done or with a reason. You see where it stands under My tickets."
+msgstr "Demandez quelque chose à l'équipe informatique. Un administrateur examine chaque ticket : il peut devenir une tâche, et il est fermé quand le travail est fait ou avec une raison. Vous voyez où il en est dans Mes tickets."
+
+#: templates/projects/ticket_form.html
+msgid "New ticket"
+msgstr "Nouveau ticket"
+
+#: templates/projects/ticket_form.html
+msgid "Open the ticket"
+msgstr "Ouvrir le ticket"
+
+#: templates/projects/ticket_list.html
+msgid "You haven't opened any ticket yet."
+msgstr "Vous n'avez encore ouvert aucun ticket."
+
+#: templates/projects/ticket_list.html
+#, python-format
+msgid "%(open_count)s of at most %(limit)s tickets open."
+msgstr "%(open_count)s tickets ouverts sur %(limit)s au plus."
+
+#: templates/projects/ticket_queue.html
+msgid "Every ticket opened for the IT team. Open one to make it a task or close it."
+msgstr "Tous les tickets ouverts pour l'équipe informatique. Ouvrez-en un pour en faire une tâche ou le fermer."
+
+#: templates/projects/ticket_queue.html
+msgid "Every ticket opened for the IT team. Your role can only read."
+msgstr "Tous les tickets ouverts pour l'équipe informatique. Votre rôle ne permet que la lecture."
+
+#: templates/projects/ticket_queue.html
+msgid "No ticket here."
+msgstr "Aucun ticket ici."
+
+#: templates/projects/ticket_queue.html
+msgid "Task made"
+msgstr "Tâche faite"
+
+#: templates/projects/ticket_queue.html
+#, python-format
+msgid "To handle: %(count)s."
+msgstr "À traiter : %(count)s."

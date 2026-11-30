@@ -30,7 +30,7 @@ from .approval import approval_problem, awaiting_since
 from .blocking import clean_reason, missing_reason_message, record_reason
 from .models import Comment, Notification, Task, TaskBlock
 from .notifications import tell_approval, tell_unblocked
-from .work_requests import tell_request_done
+from .tickets import close_ticket_of_task
 
 
 class StatusRefused(Exception):
@@ -133,5 +133,5 @@ def change_status(task, new_status, by, reason="", request=None, notify=False, w
             tell_approval(request, task, Notification.Kind.SENT_BACK, reason=clean_reason(sent_back_reason), warn=warn)
     if notify and new_status == Task.Status.DONE and old_status != Task.Status.DONE:
         tell_unblocked(request, task, warn=warn)
-        tell_request_done(request, task)  # (release 1.6: the request it came from is done)
+        close_ticket_of_task(request, task)  # (release 1.6: the ticket it was made from closes by itself)
     return old_status != new_status

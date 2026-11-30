@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import activity, emails, notifications, reports, views, work_requests
+from . import activity, emails, notifications, reports, tickets, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -10,14 +10,14 @@ urlpatterns = [
     path("notifications/", notifications.notification_list, name="notification_list"),
     path("notifications/read-all/", notifications.notification_read_all, name="notification_read_all"),
     path("notifications/<int:pk>/", notifications.notification_open, name="notification_open"),
-    # Release 1.6: requests (projects/work_requests.py)
-    path("requests/", work_requests.request_list, name="request_list"),
-    path("requests/new/", work_requests.request_new, name="request_new"),
-    path("requests/queue/", work_requests.request_queue, name="request_queue"),
-    path("requests/<int:pk>/", work_requests.request_detail, name="request_detail"),
-    path("requests/<int:pk>/file/", work_requests.request_file, name="request_file"),
-    path("requests/<int:pk>/accept/", work_requests.request_accept, name="request_accept"),
-    path("requests/<int:pk>/decline/", work_requests.request_decline, name="request_decline"),
+    # Release 1.6: tickets (projects/tickets.py)
+    path("tickets/", tickets.ticket_list, name="ticket_list"),
+    path("tickets/new/", tickets.ticket_new, name="ticket_new"),
+    path("tickets/queue/", tickets.ticket_queue, name="ticket_queue"),
+    path("tickets/<int:pk>/", tickets.ticket_detail, name="ticket_detail"),
+    path("tickets/<int:pk>/file/", tickets.ticket_file, name="ticket_file"),
+    path("tickets/<int:pk>/convert/", tickets.ticket_convert, name="ticket_convert"),
+    path("tickets/<int:pk>/close/", tickets.ticket_close, name="ticket_close"),
     path("reminders/preview/", emails.reminder_preview, name="reminder_preview"),
     path("projects/", views.project_list, name="project_list"),
     path("projects/new/", views.project_create, name="project_create"),

@@ -391,57 +391,56 @@ def email_approval(kind, task, person, actor, reason=""):
     return True
 
 
-# ---------- Requests (release 1.6) ----------
+# ---------- Tickets (release 1.6) ----------
 
 
-def request_event_texts(kind, work_request, actor):
-    """The subject, the sentence and the explanation of a request email, in the current language.
+def ticket_event_texts(kind, ticket, actor):
+    """The subject, the sentence and the explanation of a ticket email, in the current language.
     Call it inside translation.override(...)."""
-    names = {"actor": actor or _("A deleted user"), "title": work_request.title,
-             "person": work_request.submitted_by or _("A deleted user")}
-    if kind == Notification.Kind.REQUEST_NEW:
+    names = {"actor": actor or _("A deleted user"), "title": ticket.title,
+             "person": ticket.opened_by or _("A deleted user")}
+    if kind == Notification.Kind.TICKET_NEW:
         return (
-            _("New request: %(title)s") % names,
-            _("%(person)s sent the request “%(title)s”.") % names,
-            _("Open it to accept it (it becomes a task) or decline it."),
+            _("New ticket: %(title)s") % names,
+            _("%(person)s opened the ticket “%(title)s”.") % names,
+            _("Open it to make it a task, or close it."),
         )
-    if kind == Notification.Kind.REQUEST_ACCEPTED:
+    if kind == Notification.Kind.TICKET_CONVERTED:
         return (
-            _("Request accepted: %(title)s") % names,
-            _("%(actor)s accepted your request “%(title)s”.") % names,
-            _("The IT team will do it. You will be told when it is done."),
+            _("Ticket taken in hand: %(title)s") % names,
+            _("%(actor)s made a task from your ticket “%(title)s”.") % names,
+            _("The IT team is working on it. You will be told when it is closed."),
         )
-    if kind == Notification.Kind.REQUEST_DECLINED:
+    if ticket.closed_by_its_task:  # TICKET_CLOSED, by itself
         return (
-            _("Request declined: %(title)s") % names,
-            _("%(actor)s declined your request “%(title)s”.") % names,
+            _("Ticket closed: %(title)s") % names,
+            _("Your ticket “%(title)s” is closed: the work is done.") % names,
             "",
         )
-    return (  # REQUEST_DONE
-        _("Request done: %(title)s") % names,
-        _("Your request “%(title)s” is done.") % names,
+    return (  # TICKET_CLOSED, by someone
+        _("Ticket closed: %(title)s") % names,
+        _("%(actor)s closed your ticket “%(title)s”.") % names,
         "",
     )
 
 
-def email_request_event(kind, work_request, person, actor, reason=""):
-    """Tells someone by email about a request (new, accepted, declined with the reason, done). These emails have no
+def email_ticket_event(kind, ticket, person, actor, reason=""):
+    """Tells someone by email about a ticket (new, a task made from it, closed with the reason). These emails have no
     choice of their own. Returns False if the email couldn't be sent (the change and the bell entry are saved)."""
     if not person.email:
         return True
     language = email_language(person)
     try:
         with translation.override(language):
-            subject, headline, detail = request_event_texts(kind, work_request, actor)
+            subject, headline, detail = ticket_event_texts(kind, ticket, actor)
         send_email(
             person.email,
             subject,
-            "request_event",
-            {"work_request": work_request, "person": person, "headline": headline, "detail": detail,
-             "reason": reason},
+            "ticket_event",
+            {"ticket": ticket, "person": person, "headline": headline, "detail": detail, "reason": reason},
             language,
         )
     except Exception:  # like a mail server that is down or refuses the email
-        logger.exception("Couldn't send the request email (%s) to %s", kind, person.email)
+        logger.exception("Couldn't send the ticket email (%s) to %s", kind, person.email)
         return False
     return True

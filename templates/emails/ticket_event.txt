@@ -5,7 +5,7 @@
 {% endif %}{% if reason %}
 {% blocktranslate %}Reason: {{ reason }}{% endblocktranslate %}
 {% endif %}
-{% blocktranslate with link=site_url|add:work_request.get_absolute_url %}Open the request: {{ link }}{% endblocktranslate %}
+{% blocktranslate with link=site_url|add:ticket.get_absolute_url %}Open the ticket: {{ link }}{% endblocktranslate %}
 
 --
 {% translate "Mchariee" %}

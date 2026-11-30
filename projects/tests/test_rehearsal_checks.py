@@ -149,18 +149,17 @@ class ArchiveCheckTests(RehearsalTestCase):
         self.assertIn("executive projects-archived 200", output)
 
 
-class RequestCheckTests(RehearsalTestCase):
-    """Release 1.6: after migrating there is no request, and the request pages open."""
+class TicketCheckTests(RehearsalTestCase):
+    """Release 1.6: after migrating there is no ticket, and the ticket pages open."""
 
-    def test_no_request_and_the_pages(self):
-        from projects.models import WorkRequest
+    def test_no_ticket_and_the_pages(self):
+        from projects.models import Ticket
 
-        self.assertIn("requests-empty ok", self.run_check("defaults").splitlines())
-        WorkRequest.objects.create(title="A printer", submitted_by=self.sara)
-        self.assertIn("requests-empty 2-rows", self.run_check("defaults").splitlines())  # the request and its version
+        self.assertIn("tickets-empty ok", self.run_check("defaults").splitlines())
+        Ticket.objects.create(title="A printer", opened_by=self.sara)
+        self.assertIn("tickets-empty 2-rows", self.run_check("defaults").splitlines())  # the ticket and its version
         output = self.run_check("pages")
-        for line in ("user requests 200", "user request-new 200", "admin request-queue 200",
-                     "executive request-queue 200"):
+        for line in ("user tickets 200", "user ticket-new 200", "admin ticket-queue 200", "executive ticket-queue 200"):
             self.assertIn(line, output)
 
 

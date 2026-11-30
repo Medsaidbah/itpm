@@ -6,7 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from accounts.models import User, people_who_can_work
 
 from .blocking import BlockingReasonForm
-from .models import Attachment, Comment, Project, Task, WorkRequest
+from .models import Attachment, Comment, Project, Task, Ticket
 
 # The largest file people can upload, in megabytes
 MAX_UPLOAD_MB = 10
@@ -314,11 +314,11 @@ class AttachmentForm(BootstrapFormMixin, forms.ModelForm):
         return check_file(self.cleaned_data["file"])
 
 
-class WorkRequestForm(BootstrapFormMixin, forms.ModelForm):
-    """Release 1.6: a new request (projects/work_requests.py). Its file follows the rule of a task's files."""
+class TicketForm(BootstrapFormMixin, forms.ModelForm):
+    """Release 1.6: a new ticket (projects/tickets.py). Its file follows the rule of a task's files."""
 
     class Meta:
-        model = WorkRequest
+        model = Ticket
         fields = ["title", "description", "file"]
         labels = {"title": _("What do you need?"), "description": _("Details"), "file": _("File (optional)")}
         help_texts = {"description": _("Say what you need, for whom, and by when if it matters.")}
@@ -329,9 +329,9 @@ class WorkRequestForm(BootstrapFormMixin, forms.ModelForm):
         return check_file(self.cleaned_data.get("file"))
 
 
-class AcceptRequestForm(BootstrapFormMixin, forms.Form):
-    """Release 1.6: accepting a request: the task it becomes (projects/work_requests.py). The task form's own rules
-    are checked too, when the task is made."""
+class ConvertTicketForm(BootstrapFormMixin, forms.Form):
+    """Release 1.6: the task an admin makes from a ticket (projects/tickets.py). The task form's own rules are checked
+    too, when the task is made."""
 
     project = forms.ModelChoiceField(
         queryset=Project.objects.not_archived().order_by("name"), label=_("Project"),
@@ -347,13 +347,13 @@ class AcceptRequestForm(BootstrapFormMixin, forms.Form):
                                  label=_("Priority"))
 
 
-class DeclineRequestForm(BootstrapFormMixin, forms.Form):
-    reason = forms.CharField(label=_("Reason"), widget=forms.Textarea(attrs={"rows": 3}),
-                             help_text=_("The person who sent the request reads it."),
-                             error_messages={"required": _("Say why the request is declined.")})
+class CloseTicketForm(BootstrapFormMixin, forms.Form):
+    reason = forms.CharField(label=_("Why is it closed?"), widget=forms.Textarea(attrs={"rows": 3}),
+                             help_text=_("The person who opened the ticket reads it."),
+                             error_messages={"required": _("Say why the ticket is closed.")})
 
     def clean_reason(self):
         reason = self.cleaned_data["reason"].strip()
         if not reason:
-            raise forms.ValidationError(_("Say why the request is declined."))
+            raise forms.ValidationError(_("Say why the ticket is closed."))
         return reason

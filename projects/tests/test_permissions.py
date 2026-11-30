@@ -24,7 +24,7 @@ from accounts.models import Feedback, User
 from accounts.pictures import make_profile_picture
 from projects.archive import archive_project, archive_task
 from projects.emails import reminder_for
-from projects.models import Attachment, Comment, Notification, Project, Task, WorkRequest
+from projects.models import Attachment, Comment, Notification, Project, Task, Ticket
 
 from .base import TeamTestCase, days_from_today, picture_file
 from .test_activity import visible_text
@@ -108,9 +108,9 @@ class EveryAddressMixin:
         self.old_project.add_to_team(self.sara)
         self.old_project.add_to_team(self.lina)
         archive_project(self.old_project, by=self.omar)
-        # Release 1.6: a request Sara sent, with a file
-        self.work_request = WorkRequest.objects.create(
-            title="New laptop", submitted_by=self.sara, file=SimpleUploadedFile("quote.pdf", b"%PDF-1.4 quote"))
+        # Release 1.6: a ticket Sara opened, with a file
+        self.ticket = Ticket.objects.create(
+            title="New laptop", opened_by=self.sara, file=SimpleUploadedFile("quote.pdf", b"%PDF-1.4 quote"))
 
     def rules(self):
         """(name of the address, method, address, data sent,
@@ -181,24 +181,20 @@ class EveryAddressMixin:
             # Notifications (Stage 19): each person has their own; other people's don't exist (not even for admins)
             ("notification_list", "get", "/notifications/", None, (OK, OK, OK, OK, OK, OK)),
             ("notification_read_all", "post", "/notifications/read-all/", None, (MOVED, MOVED, MOVED, MOVED, MOVED, MOVED)),
-            # Release 1.6: requests. Everyone sends them but executives; each person sees their own, admins and
-            # executives see them all
-            ("request_list", "get", "/requests/", None, (OK, OK, OK, OK, OK, OK)),
-            ("request_new", "get", "/requests/new/", None, (OK, OK, OK, OK, OK, FORBIDDEN)),
-            ("request_new", "post", "/requests/new/", {"title": "A printer"},
+            # Release 1.6: tickets. Everyone opens them but executives; each person sees their own, admins and
+            # executives see them all; only admins make tasks of them; admins and the opener close them
+            ("ticket_list", "get", "/tickets/", None, (OK, OK, OK, OK, OK, OK)),
+            ("ticket_new", "get", "/tickets/new/", None, (OK, OK, OK, OK, OK, FORBIDDEN)),
+            ("ticket_new", "post", "/tickets/new/", {"title": "A printer"},
              (MOVED, MOVED, MOVED, MOVED, MOVED, FORBIDDEN)),
-            ("request_detail", "get", f"/requests/{self.work_request.pk}/", None,
-             (OK, HIDDEN, OK, HIDDEN, HIDDEN, OK)),
-            ("request_file", "get", f"/requests/{self.work_request.pk}/file/", None,
-             (OK, HIDDEN, OK, HIDDEN, HIDDEN, OK)),
-            # Only admins sort, in one queue; executives read it
-            ("request_queue", "get", "/requests/queue/", None,
-             (OK, FORBIDDEN, FORBIDDEN, FORBIDDEN, FORBIDDEN, OK)),
-            ("request_accept", "post", f"/requests/{self.work_request.pk}/accept/", {"project": p, "title": "Laptop",
-                                                                                     "priority": "medium"},
+            ("ticket_detail", "get", f"/tickets/{self.ticket.pk}/", None, (OK, HIDDEN, OK, HIDDEN, HIDDEN, OK)),
+            ("ticket_file", "get", f"/tickets/{self.ticket.pk}/file/", None, (OK, HIDDEN, OK, HIDDEN, HIDDEN, OK)),
+            ("ticket_queue", "get", "/tickets/queue/", None, (OK, FORBIDDEN, FORBIDDEN, FORBIDDEN, FORBIDDEN, OK)),
+            ("ticket_convert", "post", f"/tickets/{self.ticket.pk}/convert/",
+             {"project": p, "title": "Laptop", "priority": "medium"},
              (MOVED, HIDDEN, FORBIDDEN, HIDDEN, HIDDEN, FORBIDDEN)),
-            ("request_decline", "post", f"/requests/{self.work_request.pk}/decline/", {"reason": "No budget"},
-             (MOVED, HIDDEN, FORBIDDEN, HIDDEN, HIDDEN, FORBIDDEN)),
+            ("ticket_close", "post", f"/tickets/{self.ticket.pk}/close/", {"reason": "Not needed any more"},
+             (MOVED, HIDDEN, MOVED, HIDDEN, HIDDEN, FORBIDDEN)),
             ("notification_open", "get", f"/notifications/{self.note.pk}/", None,
              (HIDDEN, HIDDEN, MOVED, HIDDEN, HIDDEN, HIDDEN)),
             ("person_detail", "get", f"/people/{self.sara.pk}/", None, (OK, OK, OK, OK, HIDDEN, OK)),

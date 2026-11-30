@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "New ticket" %} · {% translate "Mchariee" %}{% endblock %}
+{% block nav_tickets %}active{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'ticket_list' %}" class="text-secondary"><i class="ti ti-arrow-left me-1"></i>{% translate "My tickets" %}</a>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <form method="post" enctype="multipart/form-data" class="card" novalidate>
+      {% csrf_token %}
+      <div class="card-header"><h2 class="card-title">{% translate "New ticket" %}</h2></div>
+      <div class="card-body">
+        <p class="text-secondary">{% translate "Ask the IT team for something. An admin looks at every ticket: it may become a task, and it is closed when the work is done or with a reason. You see where it stands under My tickets." %}</p>
+        {% include "includes/form_field.html" with field=form.title %}
+        {% include "includes/form_field.html" with field=form.description %}
+        {% include "includes/form_field.html" with field=form.file %}
+        <div class="form-hint">{% blocktranslate %}Any kind of file, up to {{ max_upload_mb }} MB.{% endblocktranslate %}</div>
+      </div>
+      <div class="card-footer d-flex justify-content-end gap-2">
+        <a href="{% url 'ticket_list' %}" class="btn">{% translate "Cancel" %}</a>
+        <button type="submit" class="btn btn-primary" {% if at_limit %}disabled{% endif %}>{% translate "Open the ticket" %}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

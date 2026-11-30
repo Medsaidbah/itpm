@@ -538,8 +538,8 @@ def tell_if_joined_team(request, task):
 
 
 def save_new_task(request, form):
-    """The one way a new task is saved, from a valid TaskForm: the new task form, and (release 1.6) accepting a
-    request (projects/work_requests.py). The status is given by change_status (projects/status.py): it saves the
+    """The one way a new task is saved, from a valid TaskForm: the new task form, and (release 1.6) making a task of
+    a ticket (projects/tickets.py). The status is given by change_status (projects/status.py): it saves the
     task, its links and the reason it is blocked, together or not at all, with every task rule. Then the page's
     messages, and the bell and email of the person it is given to."""
     task = form.save(commit=False)

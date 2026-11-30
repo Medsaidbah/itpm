@@ -99,7 +99,7 @@ def unread_count(request):
 @login_required
 def notification_list(request):
     notifications = list(
-        Notification.for_person(request.user).select_related("task__project", "project", "work_request",
+        Notification.for_person(request.user).select_related("task__project", "project", "ticket",
                                                              "actor")[:SHOWN]
     )
     return render(request, "projects/notifications.html", {"notifications": notifications})
@@ -110,7 +110,7 @@ def notification_open(request, pk):
     """A click on a notification: it is marked as read, and the task (or the project) opens. Other people's
     notifications don't exist for you ("Page not found")."""
     notification = get_object_or_404(
-        Notification.for_person(request.user).select_related("task", "project", "work_request"), pk=pk)
+        Notification.for_person(request.user).select_related("task", "project", "ticket"), pk=pk)
     if notification.read_at is None:
         notification.read_at = timezone.now()
         notification.save(update_fields=["read_at"])

@@ -10,7 +10,7 @@ Docker image and runs it on its own database, and the migrations run automatical
 
 - Release 1.1 contains only improvements that need **no database change**.
 - Each later release brings **at most one** database change. By the product owner's decision, release 1.6 brings
-  three (`projects/0013` for approval, `projects/0014` for archiving, `projects/0015` for requests), in one
+  three (`projects/0013` for approval, `projects/0014` for archiving, `projects/0015` for tickets), in one
   delivery.
 - Every migration is additive: new fields are optional or have a default, existing rows keep working
   unchanged, and no migration deletes or rewrites existing data.
@@ -43,7 +43,7 @@ One feature per commit, each with its tests, the full test suite passing, and th
 | 1.5 | Archive instead of delete for projects and tasks; block records (reason, start, expected end) (**block records Done, 1.5.0**; archiving **Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet, `projects/0014`) | 5 |
 | 1.6 | People on this task: the responsible person and the people of the subtasks, on the task page and the board; no database change (**Done**, on `v1.6`, not released yet) | 2 |
 | 1.7 | Manager approval before a task is done, as an option per project, off by default (**Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet; `projects/0013`) | 9 |
-| 1.8 | Requests / ticketing (**Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet; `projects/0015`) | 13 |
+| 1.8 | Tickets (first built as "requests", then changed to tickets by the owner) (**Done**, moved into release 1.6 by the product owner: on `v1.6`, not released yet; `projects/0015`) | 13 |
 
 ## Decisions
 
@@ -221,7 +221,7 @@ SQL). Nothing is deleted, renamed or rewritten.
 
 Status: archive and restore, and the delete rule, **Done** on branch `v1.6`, not released yet. The product owner put it in release 1.6, so
 1.6 brings three database changes (`projects/0013` for approval, `projects/0014` for archiving, `projects/0015`
-for requests), each additive.
+for tickets), each additive.
 
 The owner's decisions (2026-11-25):
 - Archive and restore a project: admins and the project's main manager only (co-managers cannot, the budget's rule).
@@ -264,33 +264,35 @@ As built (`projects/archive.py`, the one place for these rules):
   `projects/archive.py` are the only code that deletes them, and a guard refuses deleting anything not archived,
   whatever the path; `projects/tests/test_status.py` fails if other code deletes a project or a task.
 
-## Release 1.6 decisions (requests)
+## Release 1.6 decisions (tickets)
 
-Status: **Done** on branch `v1.6`, not released yet. The owner's decisions (2026-11-26): admins only sort the requests,
-in one queue; every active account except executives can send one; the person who sent it sees only the status of
-their own requests (New, Accepted, Declined with the reason, Done), not the task; executives read the queue; the
-number of open requests per person is limited; the request's file follows the rules of task files; the task made from
-a request goes through the normal task path.
+Status: **Done** on branch `v1.6`, not released yet. First built as "requests" (2026-11-26), then changed to tickets by
+the owner (2026-11-30) before any release: `projects/0015` was rewritten, as it had never left the development PC.
 
-As built (`projects/work_requests.py`, the one place for these rules):
-- `projects/0015` creates the requests table and its history (empty) and lets a notification be about a request: one
-  nullable column, four new kinds, and the notifications' rule widened from "a task or a project" to "a task, a
-  project or a request" (every existing row and an older version still meet it).
-- A request has a title, details and one optional file (any kind, up to 10 MB, always given out as a download). At
-  most 10 waiting ("New") requests per person at a time; a sorted one no longer counts.
-- "Requests" in the menu: a person's own requests and a form. Admins and executives also get "Request queue" (the
-  waiting requests, the oldest first; filters: accepted, done, declined, all); an executive reads it, with no forms,
-  and sends no request.
-- Accepting: the admin chooses the project (never an archived one), the task's title, its person (anyone; someone
-  outside the team joins it), due date and priority. The task is made by the new task form's own function
-  (`views.save_new_task`: the task form's rules, `change_status`, the person's bell and email), with the request's
-  details and file. Every task rule then applies (approval, archiving, late, blocking). Declining needs a reason.
-- "Done" isn't saved: an accepted request whose task is done. When the task becomes Done, the person who sent the
-  request is told (the bell and an email).
-- Notifications: a new request to every admin; accepted, declined (with the reason) and done to the sender; never to
-  the person who did it. These emails have no choice of their own: they always go.
-- The person who sent a request never sees its task through it (only if they are in the project's team anyway);
-  admins and executives see a link to it on the request's page.
+The owner's decisions: admins only handle the tickets, in one queue; every active account except executives can open
+one; the person who opened it sees only their own tickets and where they stand, not the task; executives read the
+queue; the number of open tickets per person is limited; the ticket's file follows the rules of task files; the task
+made from a ticket goes through the normal task path. A ticket is Open or Closed, and can be converted into a task.
+
+As built (`projects/tickets.py`, the one place for these rules):
+- `projects/0015` creates the tickets table and its history (empty) and lets a notification be about a ticket: one
+  nullable column, three new kinds, and the notifications' rule widened from "a task or a project" to "a task, a
+  project or a ticket" (every existing row and an older version still meet it).
+- A ticket has a title, details and one optional file (any kind, up to 10 MB, always given out as a download). At most
+  10 open tickets per person at a time.
+- "Tickets" in the menu: a person's own tickets and a form. Admins and executives also get "Ticket queue" (open tickets
+  nobody took in hand yet, the oldest first; filters: open with a task, closed, all); an executive reads it, with no
+  forms, and opens no ticket.
+- Making a task (admins): the project (never an archived one), the task's title, its person (anyone; someone outside
+  the team joins it), due date and priority. The task is made by the new task form's own function (`views.save_new_task`:
+  the task form's rules, `change_status`, the person's bell and email), with the ticket's details and a copy of its file.
+  Every task rule then applies (approval, archiving, late, blocking). The ticket stays Open ("taken in hand").
+- Closing: by itself when its task becomes Done; by an admin (any open ticket) or the person who opened it, with a
+  reason they write. A closed ticket stays closed even if its task is reopened.
+- Notifications: a new ticket to every admin; "taken in hand" and "closed" (with the reason) to the person who opened
+  it, unless they did it; never to the person who did it. These emails have no choice of their own: they always go.
+- The person who opened a ticket never sees its task through it (only if they are in the project's team anyway);
+  admins and executives see a link to it on the ticket's page.
 
 ## Decided later
 

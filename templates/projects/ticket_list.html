@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "My tickets" %} · {% translate "Mchariee" %}{% endblock %}
+{% block nav_tickets %}active{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <h2 class="page-title">{% translate "My tickets" %}</h2>
+      <div class="text-secondary">{% translate "What you asked the IT team to do, and where it stands." %}</div>
+    </div>
+    {% if can_read_queue %}
+    <div class="col-auto">
+      <a href="{% url 'ticket_queue' %}" class="btn"><i class="ti ti-inbox me-2"></i>{% translate "Ticket queue" %}</a>
+    </div>
+    {% endif %}
+    {% if can_open %}
+    <div class="col-auto">
+      <a href="{% url 'ticket_new' %}" class="btn btn-primary"><i class="ti ti-plus me-2"></i>{% translate "New ticket" %}</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" id="my-tickets">
+  {% if tickets %}
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead>
+        <tr>
+          <th>{% translate "Ticket" %}</th>
+          <th class="d-none d-sm-table-cell">{% translate "Opened on" %}</th>
+          <th>{% translate "Status" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ticket in tickets %}
+        <tr>
+          <td><a href="{{ ticket.get_absolute_url }}"><bdi>{{ ticket.title }}</bdi></a></td>
+          <td class="d-none d-sm-table-cell text-secondary text-nowrap">{{ ticket.created_at|date:_("d M Y") }}</td>
+          <td><span class="badge bg-{{ ticket.status_color }}-lt">{{ ticket.get_status_display }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-secondary text-center py-5">
+    <i class="ti ti-ticket fs-1 d-block mb-2"></i>{% translate "You haven't opened any ticket yet." %}
+  </div>
+  {% endif %}
+</div>
+{% if can_open %}
+<p class="text-secondary small mt-2">{% blocktranslate %}{{ open_count }} of at most {{ limit }} tickets open.{% endblocktranslate %}</p>
+{% endif %}
+{% endblock %}

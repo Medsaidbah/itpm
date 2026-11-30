@@ -3930,3 +3930,255 @@ msgstr "كل الطلبات المرسلة إلى فريق تقنية المعل
 #: templates/projects/request_queue.html
 msgid "No request here."
 msgstr "لا يوجد طلب هنا."
+
+#: projects/emails.py
+#, python-format
+msgid "New ticket: %(title)s"
+msgstr "تذكرة جديدة: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(person)s opened the ticket “%(title)s”."
+msgstr "فتح %(person)s التذكرة «%(title)s»."
+
+#: projects/emails.py
+msgid "Open it to make it a task, or close it."
+msgstr "افتحها لتحويلها إلى مهمة، أو أغلقها."
+
+#: projects/emails.py
+#, python-format
+msgid "Ticket taken in hand: %(title)s"
+msgstr "تم التكفل بالتذكرة: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s made a task from your ticket “%(title)s”."
+msgstr "حوّل %(actor)s تذكرتك «%(title)s» إلى مهمة."
+
+#: projects/emails.py
+msgid "The IT team is working on it. You will be told when it is closed."
+msgstr "يعمل عليها فريق تقنية المعلومات. سيتم إبلاغك عند إغلاقها."
+
+#: projects/emails.py
+#, python-format
+msgid "Your ticket “%(title)s” is closed: the work is done."
+msgstr "أُغلقت تذكرتك «%(title)s»: أُنجز العمل."
+
+#: projects/emails.py
+#, python-format
+msgid "Ticket closed: %(title)s"
+msgstr "أُغلقت التذكرة: %(title)s"
+
+#: projects/emails.py
+#, python-format
+msgid "%(actor)s closed your ticket “%(title)s”."
+msgstr "أغلق %(actor)s تذكرتك «%(title)s»."
+
+#: projects/forms.py
+msgid "Why is it closed?"
+msgstr "لماذا تُغلق؟"
+
+#: projects/forms.py
+msgid "The person who opened the ticket reads it."
+msgstr "يقرؤه الشخص الذي فتح التذكرة."
+
+#: projects/forms.py
+msgid "Say why the ticket is closed."
+msgstr "اذكر سبب إغلاق التذكرة."
+
+#: projects/models.py
+msgid "Closed"
+msgstr "مغلقة"
+
+#: projects/models.py
+msgid "A new ticket was opened"
+msgstr "فُتحت تذكرة جديدة"
+
+#: projects/models.py
+msgid "A task was made from your ticket"
+msgstr "حُوّلت تذكرتك إلى مهمة"
+
+#: projects/models.py
+msgid "Your ticket was closed"
+msgstr "أُغلقت تذكرتك"
+
+#: projects/tickets.py
+#, python-format
+msgid "Ticket \"%(title)s\" opened. The IT team will look at it."
+msgstr "فُتحت التذكرة «%(title)s». سيطّلع عليها فريق تقنية المعلومات."
+
+#: projects/tickets.py
+#, python-format
+msgid "You already have %(limit)s open tickets. Open a new one once one of them is closed."
+msgstr "لديك بالفعل %(limit)s تذاكر مفتوحة. افتح تذكرة جديدة بعد إغلاق إحداها."
+
+#: projects/tickets.py
+msgid "This ticket has no file."
+msgstr "لا تحتوي هذه التذكرة على ملف."
+
+#: projects/tickets.py
+msgid "Only admins and executives see the tickets of everyone."
+msgstr "لا يرى تذاكر الجميع إلا المسؤولون والمديرون التنفيذيون."
+
+#: projects/tickets.py
+msgid "Open, a task was made"
+msgstr "مفتوحة، أُنشئت مهمة"
+
+#: projects/tickets.py
+msgid "Open, to handle"
+msgstr "مفتوحة، للمعالجة"
+
+#: projects/tickets.py
+msgid "All tickets"
+msgstr "كل التذاكر"
+
+#: projects/tickets.py
+msgid "Only admins make tasks of tickets."
+msgstr "لا يحوّل التذاكر إلى مهام إلا المسؤولون."
+
+#: projects/tickets.py
+msgid "This ticket is closed or already has a task."
+msgstr "هذه التذكرة مغلقة أو لها مهمة بالفعل."
+
+#: projects/tickets.py
+#, python-format
+msgid "From the ticket of %(person)s, opened on %(date)s."
+msgstr "من تذكرة %(person)s، المفتوحة في %(date)s."
+
+#: projects/tickets.py
+msgid "This ticket is already closed."
+msgstr "هذه التذكرة مغلقة بالفعل."
+
+#: projects/tickets.py
+msgid "Only admins and the person who opened the ticket close it."
+msgstr "لا يغلق التذكرة إلا المسؤولون والشخص الذي فتحها."
+
+#: projects/tickets.py
+#, python-format
+msgid "Ticket \"%(title)s\" closed."
+msgstr "أُغلقت التذكرة «%(title)s»."
+
+#: templates/base.html
+msgid "Ticket queue"
+msgstr "قائمة التذاكر"
+
+#: templates/base.html
+msgid "Tickets"
+msgstr "التذاكر"
+
+#: templates/emails/ticket_event.html
+msgid "Open the ticket"
+msgstr "فتح التذكرة"
+
+#: templates/emails/ticket_event.html
+msgid "You get this email when a ticket is opened for the IT team, or when yours is taken in hand or closed."
+msgstr "تصلك هذه الرسالة عندما تُفتح تذكرة لفريق تقنية المعلومات، أو عند التكفل بتذكرتك أو إغلاقها."
+
+#: templates/emails/ticket_event.txt
+#, python-format
+msgid "Open the ticket: %(link)s"
+msgstr "فتح التذكرة: %(link)s"
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "<bdi>%(person)s</bdi> opened the ticket “<bdi>%(title)s</bdi>”."
+msgstr "فتح <bdi>%(person)s</bdi> التذكرة «<bdi>%(title)s</bdi>»."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "The IT team took your ticket “<bdi>%(title)s</bdi>” in hand."
+msgstr "تكفّل فريق تقنية المعلومات بتذكرتك «<bdi>%(title)s</bdi>»."
+
+#: templates/projects/notifications.html
+#, python-format
+msgid "Your ticket “<bdi>%(title)s</bdi>” is closed."
+msgstr "أُغلقت تذكرتك «<bdi>%(title)s</bdi>»."
+
+#: templates/projects/ticket_detail.html
+msgid "Close the ticket"
+msgstr "إغلاق التذكرة"
+
+#: templates/projects/ticket_detail.html
+#, python-format
+msgid "Closed on %(date)s by %(person)s."
+msgstr "أُغلقت في %(date)s من قِبل %(person)s."
+
+#: templates/projects/ticket_detail.html
+#, python-format
+msgid "Closed on %(date)s: the work is done."
+msgstr "أُغلقت في %(date)s: أُنجز العمل."
+
+#: templates/projects/ticket_detail.html
+msgid "Make it a task"
+msgstr "تحويلها إلى مهمة"
+
+#: templates/projects/ticket_detail.html
+msgid "Make the task"
+msgstr "إنشاء المهمة"
+
+#: templates/projects/ticket_detail.html
+msgid "My tickets"
+msgstr "تذاكري"
+
+#: templates/projects/ticket_detail.html
+#, python-format
+msgid "Open: taken in hand on %(date)s, the IT team is working on it."
+msgstr "مفتوحة: تم التكفل بها في %(date)s، ويعمل عليها فريق تقنية المعلومات."
+
+#: templates/projects/ticket_detail.html
+msgid "Open: the IT team will look at it."
+msgstr "مفتوحة: سيطّلع عليها فريق تقنية المعلومات."
+
+#: templates/projects/ticket_detail.html
+msgid "Opened by"
+msgstr "فتحها"
+
+#: templates/projects/ticket_detail.html
+msgid "Opened on"
+msgstr "تاريخ الفتح"
+
+#: templates/projects/ticket_detail.html
+msgid "Ticket"
+msgstr "تذكرة"
+
+#: templates/projects/ticket_form.html
+msgid "Ask the IT team for something. An admin looks at every ticket: it may become a task, and it is closed when the work is done or with a reason. You see where it stands under My tickets."
+msgstr "اطلب شيئًا من فريق تقنية المعلومات. يطّلع مسؤول على كل تذكرة: قد تصبح مهمة، وتُغلق عند إنجاز العمل أو مع ذكر السبب. ترى أين وصلت في «تذاكري»."
+
+#: templates/projects/ticket_form.html
+msgid "New ticket"
+msgstr "تذكرة جديدة"
+
+#: templates/projects/ticket_form.html
+msgid "Open the ticket"
+msgstr "فتح التذكرة"
+
+#: templates/projects/ticket_list.html
+msgid "You haven't opened any ticket yet."
+msgstr "لم تفتح أي تذكرة بعد."
+
+#: templates/projects/ticket_list.html
+#, python-format
+msgid "%(open_count)s of at most %(limit)s tickets open."
+msgstr "%(open_count)s من %(limit)s تذاكر مفتوحة كحد أقصى."
+
+#: templates/projects/ticket_queue.html
+msgid "Every ticket opened for the IT team. Open one to make it a task or close it."
+msgstr "كل التذاكر المفتوحة لفريق تقنية المعلومات. افتح تذكرة لتحويلها إلى مهمة أو إغلاقها."
+
+#: templates/projects/ticket_queue.html
+msgid "Every ticket opened for the IT team. Your role can only read."
+msgstr "كل التذاكر المفتوحة لفريق تقنية المعلومات. دورك للقراءة فقط."
+
+#: templates/projects/ticket_queue.html
+msgid "No ticket here."
+msgstr "لا توجد تذكرة هنا."
+
+#: templates/projects/ticket_queue.html
+msgid "Task made"
+msgstr "أُنشئت مهمة"
+
+#: templates/projects/ticket_queue.html
+#, python-format
+msgid "To handle: %(count)s."
+msgstr "للمعالجة: %(count)s."
