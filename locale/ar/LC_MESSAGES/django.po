@@ -4363,3 +4363,53 @@ msgstr "ردّ <bdi>%(actor)s</bdi> على رأيك."
 #, python-format
 msgid "New feedback: %(stars)s of 5 stars."
 msgstr "رأي جديد: %(stars)s من 5 نجوم."
+
+#: projects/listing.py
+msgid "No grouping"
+msgstr "بدون تجميع"
+
+#: projects/views.py
+msgid "In the next 7 days"
+msgstr "خلال الأيام السبعة القادمة"
+
+#: projects/views.py
+msgid "Milestones only"
+msgstr "المعالم فقط"
+
+#: templates/includes/list_controls.html
+#, python-format
+msgid "%(name)s: all"
+msgstr "%(name)s: الكل"
+
+#: templates/includes/list_controls.html
+msgid "Apply"
+msgstr "تطبيق"
+
+#: templates/includes/list_controls.html
+msgid "Clear the filters"
+msgstr "مسح عوامل التصفية"
+
+#: templates/includes/list_controls.html
+msgid "Group by"
+msgstr "التجميع حسب"
+
+#: templates/includes/list_controls.html
+#, python-format
+msgid "Group: %(name)s"
+msgstr "التجميع: %(name)s"
+
+#: templates/includes/list_controls.html
+msgid "Remove this filter"
+msgstr "إزالة عامل التصفية هذا"
+
+#: templates/includes/list_controls.html
+msgid "Search…"
+msgstr "بحث…"
+
+#: templates/projects/project_detail.html
+msgid "Filter and group"
+msgstr "تصفية وتجميع"
+
+#: templates/projects/task_list.html
+msgid "Every task of the projects you can see. Filter them, sort them by a column, or group them."
+msgstr "كل مهام المشاريع التي تراها. صفّها أو رتّبها حسب عمود أو جمّعها."

@@ -43,6 +43,10 @@
   ask "Are you sure?" in one window first. Everyday changes (To do, In progress, comments, files) don't.
 - **Feedback.** A "Feedback" button at the top of every page. You can add a screenshot. Admins are told of each new
   remark and can reply; you read the replies, and whether your remarks were read, under "My feedback".
+- **Filter, sort and group lists.** A new "Tasks" page lists every task of the projects you can see: filter by state,
+  project, person, status, priority, due date or milestone, search the titles, sort by any column, and group by
+  status, project, person or priority. The project list (and its Excel export) and the ticket queue get the same
+  controls. The address keeps your choices, so you can bookmark a view.
 
 ### What MTNIMA needs to know
 

@@ -141,9 +141,12 @@ def project_tasks_excel(request, pk):
 
 @login_required
 def projects_excel(request):
-    """The project list as an Excel file, with the same search and filter as the page."""
-    projects, status, query = filter_projects(request)
-    projects = list(projects)
+    """The project list as an Excel file, with the same search, filters and order as the page (release 1.6: also its
+    manager, type and priority filters, projects/views.project_list_controls)."""
+    from .views import project_list_controls
+
+    controls, status, query = project_list_controls(request)
+    projects = list(controls.results)
     today = timezone.localdate()
 
     # Release 1.3: the type for everyone; the budget (in MRU) only for admins and executives

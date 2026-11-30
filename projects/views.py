@@ -48,6 +48,7 @@ from .forms import (
 )
 from .models import Attachment, Comment, Notification, Project, ProjectMember, Task, active_people, late_tasks
 from .notifications import notify_assigned, tell_project_event
+from .listing import Filter, Group, ListControls, Sort
 from .money import format_mru
 from .previews import HEAD_SIZE, PREVIEW_HEADERS, preview_type
 from .schedule import BEHIND_SCHEDULE_MARGIN
@@ -168,13 +169,52 @@ def attention_choices():
     ]
 
 
+def project_list_controls(request):
+    """Release 1.6: the project list's other filters (manager, type, priority), its sorts and groups (projects/listing.py),
+    on top of its search and status filter (filter_projects). The page and its Excel export both use this."""
+    from django.db.models import Case, IntegerField, Value, When
+
+    projects, status, query = filter_projects(request)
+    projects = projects.annotate(
+        priority_rank=priority_rank(),
+        status_rank=Case(*(When(status=value, then=Value(rank)) for rank, value in enumerate(Project.Status.values)),
+                         default=Value(9), output_field=IntegerField()))
+    managers = get_user_model().objects.filter(managed_projects__in=visible_projects(request)).distinct().order_by(
+        "first_name", "last_name", "username")
+    filters = [
+        Filter("manager", _("Manager"), lambda: [(person.pk, str(person)) for person in managers],
+               lambda rows, value: rows.filter(manager_id=value)),
+        Filter("kind", _("Type"), lambda: Project.Kind.choices, lambda rows, value: rows.filter(kind=value)),
+        Filter("priority", _("Priority"), lambda: Project._meta.get_field("priority").choices,
+               lambda rows, value: rows.filter(priority=value)),
+    ]
+    sorts = [
+        Sort("name", _("Project"), ("name",)),
+        Sort("priority", _("Priority"), ("priority_rank",)),
+        Sort("manager", _("Manager"), ("manager__first_name", "manager__last_name")),
+        Sort("end", _("End date"), ("end_date",)),
+    ]
+    groups = [
+        Group("status", _("Status"), ("status_rank",), lambda project: project.get_status_display()),
+        Group("manager", _("Manager"), ("manager__first_name", "manager__last_name", "manager_id"),
+              lambda project: str(project.manager)),
+        Group("kind", _("Type"), ("kind",), lambda project: project.get_kind_display()),
+        Group("priority", _("Priority"), ("priority_rank",), lambda project: project.get_priority_display()),
+    ]
+    controls = ListControls(request, projects, filters=filters, sorts=sorts, groups=groups,
+                            extra_params=("status", "q"), prefetch=("members",))
+    return controls, status, query
+
+
 @login_required
 def project_list(request):
-    """The projects people can see, with a search box and a status filter."""
-    projects, status, query = filter_projects(request)
+    """The projects people can see, with a search box, a status filter, and (release 1.6) more filters, sorts and
+    groups."""
+    controls, status, query = project_list_controls(request)
     context = {
-        # The teams come in one extra query for the whole list (the Team column)
-        "projects": projects.prefetch_related("members"),
+        "controls": controls,
+        # The teams come in one extra query for the page shown (the Team column)
+        "projects": controls.results.prefetch_related("members"),
         "status": status,
         "query": query,
         "status_choices": Project.Status.choices,
@@ -1048,6 +1088,87 @@ def my_tasks(request):
         "recently_done": recently_done,
     }
     return render(request, "projects/my_tasks.html", context)
+
+
+# ---------- Tasks: every task the person can see, filtered, sorted and grouped (release 1.6) ----------
+
+
+def priority_rank():
+    """Critical first, then high, medium, low (the stored values aren't in that order)."""
+    from django.db.models import Case, IntegerField, Value, When
+
+    return Case(*(When(priority=value, then=Value(rank)) for rank, value in
+                  enumerate(["critical", "high", "medium", "low"])), default=Value(9), output_field=IntegerField())
+
+
+def status_rank():
+    """The statuses in the order of the board."""
+    from django.db.models import Case, IntegerField, Value, When
+
+    return Case(*(When(status=value, then=Value(rank)) for rank, value in enumerate(Task.Status.values)),
+                default=Value(9), output_field=IntegerField())
+
+
+def task_list_controls(request):
+    """The controls of the Tasks page. Its rows: the tasks of the projects the person can see, never archived ones.
+    Every choice of a filter comes from those rows (projects, people), so nothing else is ever listed."""
+    today = timezone.localdate()
+    base = visible_tasks(request).not_archived().select_related("project", "assignee", "parent").with_lateness()
+    base = base.annotate(priority_rank=priority_rank(), status_rank=status_rank())
+    states = {
+        "open": lambda tasks: tasks.exclude(status=Task.Status.DONE),
+        "late": lambda tasks: tasks.late(),
+        "done": lambda tasks: tasks.filter(status=Task.Status.DONE),
+        "all": lambda tasks: tasks,
+    }
+    dues = {
+        "week": lambda tasks: tasks.filter(due_date__gte=today, due_date__lte=today + timedelta(days=6)),
+        "later": lambda tasks: tasks.filter(due_date__gt=today + timedelta(days=6)),
+        "none": lambda tasks: tasks.filter(due_date__isnull=True),
+    }
+    people = get_user_model().objects.filter(pk__in=base.values("assignee")).order_by("first_name", "last_name",
+                                                                                       "username")
+    filters = [
+        Filter("state", _("State"), lambda: [("open", _("Open")), ("late", _("Late")), ("done", Task.Status.DONE.label),
+                                             ("all", _("All tasks"))],
+               lambda tasks, value: states[value](tasks), default="open"),
+        Filter("project", _("Project"),
+               lambda: visible_projects(request).not_archived().order_by("name").values_list("pk", "name"),
+               lambda tasks, value: tasks.filter(project_id=value)),
+        Filter("assignee", _("Assigned to"), lambda: [("none", _("Unassigned"))] + [(p.pk, str(p)) for p in people],
+               lambda tasks, value: tasks.filter(assignee__isnull=True) if value == "none"
+               else tasks.filter(assignee_id=value)),
+        Filter("status", _("Status"), lambda: Task.Status.choices, lambda tasks, value: tasks.filter(status=value)),
+        Filter("priority", _("Priority"), lambda: Task._meta.get_field("priority").choices,
+               lambda tasks, value: tasks.filter(priority=value)),
+        Filter("due", _("Due date"), lambda: [("week", _("In the next 7 days")), ("later", _("Later")),
+                                              ("none", _("No due date"))],
+               lambda tasks, value: dues[value](tasks)),
+        Filter("milestone", _("Milestones"), lambda: [("yes", _("Milestones only"))],
+               lambda tasks, value: tasks.filter(is_milestone=True)),
+    ]
+    sorts = [
+        Sort("title", _("Task"), ("title",)),
+        Sort("project", _("Project"), ("project__name",)),
+        Sort("status", _("Status"), ("status_rank",)),
+        Sort("assignee", _("Assigned to"), ("assignee__first_name", "assignee__last_name")),
+        Sort("priority", _("Priority"), ("priority_rank",)),
+        Sort("due", _("Due date"), ("due_date",)),
+    ]
+    groups = [
+        Group("status", _("Status"), ("status_rank",), lambda task: task.get_status_display()),
+        Group("project", _("Project"), ("project__name", "project_id"), lambda task: task.project.name),
+        Group("assignee", _("Assigned to"), ("assignee__first_name", "assignee__last_name", "assignee_id"),
+              lambda task: str(task.assignee) if task.assignee else _("Unassigned")),
+        Group("priority", _("Priority"), ("priority_rank",), lambda task: task.get_priority_display()),
+    ]
+    return ListControls(request, base, filters=filters, search=("title",), sorts=sorts, default_sort="due",
+                        groups=groups)
+
+
+@login_required
+def task_list(request):
+    return render(request, "projects/task_list.html", {"controls": task_list_controls(request)})
 
 
 # ---------- Dashboard ----------

@@ -333,6 +333,15 @@ Asked by the owner, built with the recommended defaults, on branch `v1.6`, not r
   "Not read yet", "Read" or "Answered"). Feedback sent without a name gets no reply: nobody would read it.
   `accounts/0010` adds the file and the reply (text, who, when) to the feedback table; the notifications' new column
   for feedback is in `projects/0015` (rewritten before any release).
+- **Table controls** (**Done**). One reusable piece (`projects/listing.py`, with `includes/list_controls.html`): a list
+  says which filters, sorts and groups it offers; the choices live in the address, so a view can be bookmarked or sent;
+  everything runs on the server on what the viewer may see (a filter only narrows it, its choices come from it, a value
+  that isn't one of them is ignored); pages of 50, no query per row. First lists: a new "Tasks" page in the menu (every
+  task of the projects the person sees, never archived ones; filters: state (open by default, late, done, all),
+  project, person, status, priority, due date, milestones, words of the title; sorts by any column; groups by status,
+  project, person or priority); the project list (also manager, type and priority; sorts; groups by status, manager,
+  type or priority; its Excel export follows the same filters and order); the ticket queue (state, opened by, words;
+  groups by status or opener). A project's page links to its tasks on the Tasks page ("Filter and group").
 
 ## Decided later
 

@@ -130,6 +130,10 @@
             <li class="nav-item {% block nav_projects %}{% endblock %}">
               <a class="nav-link" href="{% url 'project_list' %}"><i class="ti ti-briefcase me-2"></i>{% translate "Projects" %}</a>
             </li>
+            {# Release 1.6: every task the person can see, filtered and grouped #}
+            <li class="nav-item {% block nav_tasks %}{% endblock %}">
+              <a class="nav-link" href="{% url 'task_list' %}"><i class="ti ti-list-check me-2"></i>{% translate "Tasks" %}</a>
+            </li>
             <li class="nav-item {% block nav_my_tasks %}{% endblock %}">
               <a class="nav-link" href="{% url 'my_tasks' %}"><i class="ti ti-checklist me-2"></i>{% translate "My tasks" %}</a>
             </li>

@@ -44,19 +44,22 @@
   </div>
 </form>
 
+{# Release 1.6: more filters, the grouping and the sorted columns (projects/listing.py) #}
+{% include "includes/list_controls.html" %}
+
 <div class="card">
-  {% if projects %}
+  {% if controls.page.object_list %}
   <div class="table-responsive">
     <table class="table card-table table-vcenter">
       {# d-none d-md-table-cell: this column is hidden on phones and shown on wider screens #}
       <thead>
         <tr>
-          <th>{% translate "Project" %}</th>
+          <th>{% include "includes/sort_header.html" with header=controls.headers.name %}</th>
           <th>{% translate "Status" %}</th>
-          <th class="d-none d-md-table-cell">{% translate "Priority" %}</th>
-          <th class="d-none d-md-table-cell">{% translate "Manager" %}</th>
+          <th class="d-none d-md-table-cell">{% include "includes/sort_header.html" with header=controls.headers.priority %}</th>
+          <th class="d-none d-md-table-cell">{% include "includes/sort_header.html" with header=controls.headers.manager %}</th>
           <th class="d-none d-lg-table-cell">{% translate "Team" %}</th>
-          <th class="d-none d-sm-table-cell">{% translate "End date" %}</th>
+          <th class="d-none d-sm-table-cell">{% include "includes/sort_header.html" with header=controls.headers.end %}</th>
           <th class="w-25">{% translate "Progress" %}</th>
           {# Release 1.3: the budget, for admins and executives only (managers see it on their project's page) #}
           {% if user.sees_everything %}
@@ -65,7 +68,9 @@
         </tr>
       </thead>
       <tbody>
-        {% for project in projects %}
+        {% for title, rows in controls.grouped %}
+        {% if title %}<tr class="list-group-row"><td colspan="9"><bdi>{{ title }}</bdi> <span class="text-secondary fw-normal">· {{ rows|length }}</span></td></tr>{% endif %}
+        {% for project in rows %}
         {# A late or behind-schedule row gets a coloured edge on its start side (theme.css) and its badge #}
         <tr{% if project.delay %} class="project-{{ project.delay }}"{% endif %}>
           <td><a href="{{ project.get_absolute_url }}"><bdi>{{ project.name }}</bdi></a>{% if project.delay %} {% include "includes/project_delay_badge.html" %}{% endif %}</td>
@@ -92,9 +97,11 @@
           {% endif %}
         </tr>
         {% endfor %}
+        {% endfor %}
       </tbody>
     </table>
   </div>
+  {% include "includes/list_pages.html" %}
   {% elif has_projects %}
   <div class="card-body text-secondary">{% translate "No projects found." %}</div>
   {% else %}

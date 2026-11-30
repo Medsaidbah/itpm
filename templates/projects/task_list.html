@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n people %}
+
+{% block title %}{% translate "Tasks" %} · {% translate "Mchariee" %}{% endblock %}
+{% block nav_tasks %}active{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <h2 class="page-title">{% translate "Tasks" %}</h2>
+  <div class="text-secondary">{% translate "Every task of the projects you can see. Filter them, sort them by a column, or group them." %}</div>
+</div>
+
+{% include "includes/list_controls.html" %}
+
+<div class="card" id="task-list">
+  {% if controls.page.object_list %}
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead>
+        <tr>
+          <th>{% include "includes/sort_header.html" with header=controls.headers.title %}</th>
+          <th class="d-none d-md-table-cell">{% include "includes/sort_header.html" with header=controls.headers.project %}</th>
+          <th>{% include "includes/sort_header.html" with header=controls.headers.status %}</th>
+          <th class="d-none d-sm-table-cell">{% include "includes/sort_header.html" with header=controls.headers.assignee %}</th>
+          <th class="d-none d-lg-table-cell">{% include "includes/sort_header.html" with header=controls.headers.priority %}</th>
+          <th>{% include "includes/sort_header.html" with header=controls.headers.due %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for title, rows in controls.grouped %}
+        {% if title %}<tr class="list-group-row"><td colspan="6"><bdi>{{ title }}</bdi> <span class="text-secondary fw-normal">· {{ rows|length }}</span></td></tr>{% endif %}
+        {% for task in rows %}
+        <tr>
+          <td>
+            {% if task.is_milestone %}<i class="ti ti-flag text-orange me-1" title="{% translate 'Milestone' %}"></i>{% endif %}
+            <a href="{{ task.get_absolute_url }}"><bdi>{{ task.title }}</bdi></a>
+            {% if task.parent %}<div class="small text-secondary">{% if LANGUAGE_BIDI %}↲{% else %}↳{% endif %} <bdi>{{ task.parent }}</bdi></div>{% endif %}
+          </td>
+          <td class="d-none d-md-table-cell"><a href="{{ task.project.get_absolute_url }}" class="text-secondary"><bdi>{{ task.project.name }}</bdi></a></td>
+          <td><span class="badge bg-{{ task.status_color }}-lt">{{ task.get_status_display }}</span></td>
+          <td class="d-none d-sm-table-cell">{% if task.assignee %}<span class="d-inline-flex align-items-center gap-2">{% avatar task.assignee "xs" %}{% person_link task.assignee %}</span>{% else %}<span class="text-secondary">{% translate "Unassigned" %}</span>{% endif %}</td>
+          <td class="d-none d-lg-table-cell"><span class="badge bg-{{ task.priority_color }}-lt">{{ task.get_priority_display }}</span></td>
+          <td class="text-nowrap {% if task.is_overdue %}text-danger{% else %}text-secondary{% endif %}">{{ task.due_date|date:_("d M Y")|default:_("No date") }}</td>
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/list_pages.html" %}
+  {% else %}
+  <div class="card-body text-secondary text-center py-5">{% translate "No task matches these filters." %}</div>
+  {% endif %}
+</div>
+{% endblock %}

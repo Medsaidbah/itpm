@@ -1,0 +1,32 @@
+{% load i18n %}{% comment %}
+  Release 1.6: the controls of a list (projects/listing.py): a search box, one choice per filter, the grouping, and the
+  active filters, each removable. A choice applies at once. Use: {% include "includes/list_controls.html" %}
+{% endcomment %}
+<form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-2" id="list-controls" role="search">
+  {% for name, value in controls.hidden_params %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  {% if controls.search %}
+  <input type="search" name="q" value="{{ controls.query }}" class="form-control w-auto" dir="auto"
+         placeholder="{% translate 'Search…' %}" aria-label="{% translate 'Search' %}">
+  {% endif %}
+  {% for filter, value, options in controls.filter_choices %}
+  <select name="{{ filter.name }}" class="form-select w-auto{% if value and value != filter.default %} border-primary{% endif %}" aria-label="{{ filter.label }}" onchange="this.form.submit()">
+    {% if not filter.default %}<option value="">{% blocktranslate with name=filter.label %}{{ name }}: all{% endblocktranslate %}</option>{% endif %}
+    {% for option, label in options %}<option value="{{ option }}"{% if option == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  {% endfor %}
+  {% if controls.groups %}
+  <select name="group" class="form-select w-auto" aria-label="{% translate 'Group by' %}" onchange="this.form.submit()">
+    {% for key, label in controls.group_choices %}<option value="{{ key }}"{% if key == controls.group %} selected{% endif %}>{% blocktranslate with name=label %}Group: {{ name }}{% endblocktranslate %}</option>{% endfor %}
+  </select>
+  {% endif %}
+  {% if controls.sort and controls.sort != controls.default_sort %}<input type="hidden" name="sort" value="{{ controls.sort }}">{% endif %}
+  <button type="submit" class="btn"><i class="ti ti-filter me-1"></i>{% translate "Apply" %}</button>
+  {% if controls.filtered %}<a href="{{ controls.clear_url }}" class="btn btn-ghost-secondary" id="clear-filters">{% translate "Clear the filters" %}</a>{% endif %}
+</form>
+{% if controls.removals %}
+<div class="d-flex flex-wrap gap-2 mb-3" id="active-filters">
+  {% for name, value, url in controls.removals %}
+  <a href="{{ url }}" class="badge bg-primary-lt text-decoration-none" title="{% translate 'Remove this filter' %}">{{ name }}: <bdi>{{ value }}</bdi> <i class="ti ti-x ms-1"></i></a>
+  {% endfor %}
+</div>
+{% endif %}

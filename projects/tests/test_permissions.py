@@ -121,6 +121,7 @@ class EveryAddressMixin:
         return [
             ("home", "get", "/", None, (OK, OK, OK, OK, OK, OK)),
             ("my_tasks", "get", "/my-tasks/", None, (OK, OK, OK, OK, OK, OK)),
+            ("task_list", "get", "/tasks/", None, (OK, OK, OK, OK, OK, OK)),  # release 1.6: what each one may see
             ("dashboard", "get", "/dashboard/", None, (OK, OK, OK, OK, OK, OK)),
             ("activity", "get", f"/activity/?project={p}", None, (OK, OK, OK, OK, HIDDEN, OK)),
             ("reminder_preview", "get", "/reminders/preview/", None, (OK, OK, OK, OK, OK, OK)),

@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}Release 1.6: the page links of a list (projects/listing.py).{% endcomment %}
+{% if controls.page.paginator.num_pages > 1 %}
+<div class="card-footer d-flex justify-content-between align-items-center">
+  <span class="text-secondary">{% blocktranslate with number=controls.page.number total=controls.page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+  <div class="btn-list">
+    {% if controls.previous_url %}<a class="btn btn-sm" href="{{ controls.previous_url }}">{% translate "Previous" %}</a>{% endif %}
+    {% if controls.next_url %}<a class="btn btn-sm" href="{{ controls.next_url }}">{% translate "Next" %}</a>{% endif %}
+  </div>
+</div>
+{% endif %}

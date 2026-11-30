@@ -4191,3 +4191,53 @@ msgstr "<bdi>%(actor)s</bdi> a répondu à votre avis."
 #, python-format
 msgid "New feedback: %(stars)s of 5 stars."
 msgstr "Nouvel avis : %(stars)s étoiles sur 5."
+
+#: projects/listing.py
+msgid "No grouping"
+msgstr "Sans regroupement"
+
+#: projects/views.py
+msgid "In the next 7 days"
+msgstr "Dans les 7 prochains jours"
+
+#: projects/views.py
+msgid "Milestones only"
+msgstr "Jalons seulement"
+
+#: templates/includes/list_controls.html
+#, python-format
+msgid "%(name)s: all"
+msgstr "%(name)s : tous"
+
+#: templates/includes/list_controls.html
+msgid "Apply"
+msgstr "Appliquer"
+
+#: templates/includes/list_controls.html
+msgid "Clear the filters"
+msgstr "Effacer les filtres"
+
+#: templates/includes/list_controls.html
+msgid "Group by"
+msgstr "Grouper par"
+
+#: templates/includes/list_controls.html
+#, python-format
+msgid "Group: %(name)s"
+msgstr "Grouper : %(name)s"
+
+#: templates/includes/list_controls.html
+msgid "Remove this filter"
+msgstr "Retirer ce filtre"
+
+#: templates/includes/list_controls.html
+msgid "Search…"
+msgstr "Rechercher…"
+
+#: templates/projects/project_detail.html
+msgid "Filter and group"
+msgstr "Filtrer et grouper"
+
+#: templates/projects/task_list.html
+msgid "Every task of the projects you can see. Filter them, sort them by a column, or group them."
+msgstr "Toutes les tâches des projets que vous voyez. Filtrez-les, triez-les par colonne ou groupez-les."

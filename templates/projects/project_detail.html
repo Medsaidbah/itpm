@@ -183,11 +183,13 @@
 <div class="card">
   <div class="card-header">
     <h3 class="card-title">{% translate "Tasks" %}</h3>
-    {% if can_edit %}
-    <div class="card-actions">
+    <div class="card-actions d-flex gap-2">
+      {# Release 1.6: this project's tasks on the Tasks page, to filter, sort and group them #}
+      <a href="{% url 'task_list' %}?project={{ project.pk }}&amp;state=all&amp;group=status" class="btn btn-sm" id="filter-tasks"><i class="ti ti-filter me-1"></i>{% translate "Filter and group" %}</a>
+      {% if can_edit %}
       <a href="{% url 'task_create' project.pk %}" class="btn btn-primary btn-sm"><i class="ti ti-plus me-1"></i>{% translate "Add task" %}</a>
+      {% endif %}
     </div>
-    {% endif %}
   </div>
   {% if tasks %}
   <div class="table-responsive">

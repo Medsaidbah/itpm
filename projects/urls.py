@@ -5,6 +5,7 @@ from . import activity, emails, notifications, reports, tickets, views
 urlpatterns = [
     path("", views.home, name="home"),
     path("my-tasks/", views.my_tasks, name="my_tasks"),
+    path("tasks/", views.task_list, name="task_list"),  # release 1.6: every task the person can see
     path("dashboard/", views.dashboard, name="dashboard"),
     path("activity/", activity.activity_feed, name="activity"),
     path("notifications/", notifications.notification_list, name="notification_list"),

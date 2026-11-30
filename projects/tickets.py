@@ -184,23 +184,38 @@ QUEUE_FILTERS = {
 }
 
 
+def queue_controls(request):
+    """The queue's filters, sorts and groups (projects/listing.py): its state (the open ones to handle by default),
+    who opened it, words of the title; the oldest first."""
+    from .listing import Filter, Group, ListControls, Sort
+
+    base = Ticket.objects.select_related("opened_by", "task")
+    openers = get_user_model().objects.filter(pk__in=base.values("opened_by")).order_by("first_name", "last_name",
+                                                                                        "username")
+    filters = [
+        Filter("state", _("State"), lambda: [("open", _("Open, to handle")), ("in_hand", _("Open, a task was made")),
+                                             ("closed", Ticket.Status.CLOSED.label), ("all", _("All tickets"))],
+               lambda tickets, value: QUEUE_FILTERS[value](tickets), default="open"),
+        Filter("opened_by", _("Opened by"), lambda: [(person.pk, str(person)) for person in openers],
+               lambda tickets, value: tickets.filter(opened_by_id=value)),
+    ]
+    sorts = [Sort("title", _("Ticket"), ("title",)), Sort("created", _("Opened on"), ("created_at",)),
+             Sort("opened_by", _("Opened by"), ("opened_by__first_name", "opened_by__last_name"))]
+    groups = [Group("status", _("Status"), ("status",), lambda ticket: ticket.get_status_display()),
+              Group("opened_by", _("Opened by"), ("opened_by__first_name", "opened_by__last_name", "opened_by_id"),
+                    lambda ticket: str(ticket.opened_by) if ticket.opened_by else _("A deleted user"))]
+    return ListControls(request, base, filters=filters, search=("title",), sorts=sorts, default_sort="created",
+                        groups=groups)
+
+
 @login_required
 def ticket_queue(request):
     """Every ticket, for the admins who handle them and the executives who read them. The open ones nobody took in
     hand yet by default, the oldest first (the others the newest first)."""
     if not can_read_queue(request.user):
         raise PermissionDenied(_("Only admins and executives see the tickets of everyone."))
-    state = request.GET.get("state", "open")
-    if state not in QUEUE_FILTERS:
-        state = "open"
-    tickets = QUEUE_FILTERS[state](Ticket.objects.select_related("opened_by", "task"))
-    if state == "open":
-        tickets = tickets.order_by("created_at", "id")
     context = {
-        "tickets": tickets,
-        "state": state,
-        "states": [("open", _("Open, to handle")), ("in_hand", _("Open, a task was made")),
-                   ("closed", Ticket.Status.CLOSED.label), ("all", _("All tickets"))],
+        "controls": queue_controls(request),
         "waiting_count": QUEUE_FILTERS["open"](Ticket.objects.all()).count(),
         "can_manage": can_manage(request.user),
     }

@@ -125,3 +125,7 @@ h1, h2, h3, h4, .page-title, .card-title { color: var(--ddi-green-950); }
   .gov-bar img { height: 40px; }
   .app-footer { display: none; }
 }
+
+/* ---------- Lists that can be grouped (release 1.6, projects/listing.py): the title row of each group ---------- */
+.list-group-row td { background: #eef3f0 !important; font-weight: 700; color: var(--ddi-green-950); }
+.sort-header:hover { text-decoration: underline !important; }
