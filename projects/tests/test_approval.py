@@ -1,10 +1,12 @@
-"""Manager approval before a task is done (release 1.6, projects/approval.py), an option of each project.
+"""Manager approval before a task is done (release 1.6, projects/approval.py), in every project since the owner's
+second points (2026-12-08): the old option "Approval before done" is gone, and nothing was converted.
 
-With the option off, everything is as before, on every path. With it on: the task's person asks for approval
-("Awaiting approval"), and a manager, a co-manager or an admin approves it (Done) or sends it back with a reason
-(In progress, the reason in the comments). Nobody else sets Done. The executive reads, and changes nothing."""
+The task's person asks for approval ("Awaiting approval"), and a manager, a co-manager or an admin approves it (Done)
+or sends it back with a reason (In progress, the reason in the comments). Nobody else sets Done; an approver sets it
+directly, also on their own task. The executive reads, and changes nothing."""
 
 import io
+import re
 from datetime import timedelta
 
 from django.core import mail
@@ -42,9 +44,6 @@ class ApprovalTestCase(TeamTestCase):
         ProjectMember.objects.create(project=cls.project, user=cls.nadia)
         User.objects.update(language="en")  # the emails in English (people who haven't chosen get French)
 
-    def approval(self, on=True):
-        Project.objects.filter(pk=self.project.pk).update(requires_approval=on)
-
     def status(self, task=None):
         return Task.objects.get(pk=(task or self.task).pk).status
 
@@ -68,19 +67,44 @@ class ApprovalTestCase(TeamTestCase):
         return html[start:html.index("</form>", start)]
 
 
-class OptionOffTests(ApprovalTestCase):
-    """The option is off (every existing project): nothing changes for anyone."""
+class EveryProjectTests(ApprovalTestCase):
+    """Approval in every project: the old option's column (requires_approval, false in every existing project) is no
+    longer read, so a project where it is off asks for approval too."""
 
-    def test_the_task_page_has_the_same_buttons(self):
+    def test_the_person_asks_for_approval_with_the_old_option_off(self):
+        self.assertFalse(Project.objects.get(pk=self.project.pk).requires_approval)
         part = self.buttons(self.page(self.sara))
-        for label in ("To do", "In progress", "Blocked", "Done"):
-            self.assertIn(label, part)
-        self.assertNotIn("Ask for approval", part)
-        self.assertNotIn("Awaiting approval", part)
-        self.assertNotIn('id="approval-note"', self.page(self.sara))
-
-    def test_the_person_sets_done_on_every_path(self):
+        self.assertIn("Ask for approval", part)
+        self.assertNotIn('value="done"', part)
+        self.assertIn("A manager of the project approves this task before it is done.", self.page(self.sara))
         self.login(self.sara)
+        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "done"})
+        self.assertEqual(self.status(), "todo")
+        self.ask()
+        self.assertEqual(self.status(), AWAITING)
+
+    def test_the_board_my_tasks_the_forms_and_the_report(self):
+        self.login(self.sara)
+        board = self.client.get(f"/projects/{self.project.pk}/board/").content.decode()
+        self.assertEqual(board.count('class="board-column"'), 5)
+        self.assertIn(f'data-status="{AWAITING}"', board)
+        self.assertRegex(board, r'data-status="done"[^>]* data-closed>')  # she doesn't approve: Done takes no card
+        self.assertIn("drop it in “Awaiting approval”", board)
+        my_tasks = self.client.get("/my-tasks/").content.decode()
+        self.assertIn(f'value="{AWAITING}"', my_tasks)
+        self.assertNotIn('value="done"', my_tasks)
+        self.login(self.omar)
+        board = self.client.get(f"/projects/{self.project.pk}/board/").content.decode()
+        self.assertNotIn("data-closed", re.search(r'data-status="done"[^>]*>', board).group(0))  # he approves
+        self.assertContains(self.client.get(f"/tasks/{self.task.pk}/edit/"), f'value="{AWAITING}"')
+        self.assertNotContains(self.client.get(f"/projects/{self.project.pk}/tasks/new/"), f'value="{AWAITING}"')
+        self.assertContains(self.client.get(f"/projects/{self.project.pk}/report/"), "Awaiting approval")
+
+    def test_an_approver_sets_done_directly_on_every_path_also_on_their_own_task(self):
+        Task.objects.filter(pk=self.task.pk).update(assignee=self.omar)
+        self.assertIn('value="done"', self.buttons(self.page(self.omar)))
+        self.assertNotIn('id="approval-note"', self.page(self.omar))
+        self.assertIn('value="done"', self.client.get("/my-tasks/").content.decode())
         self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "done"})
         self.assertEqual(self.status(), "done")
         self.put("todo")
@@ -90,49 +114,14 @@ class OptionOffTests(ApprovalTestCase):
         response = self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "done", "order": [self.task.pk]})
         self.assertEqual((response.status_code, self.status()), (200, "done"))
 
-    def test_awaiting_approval_is_refused_on_every_path(self):
-        message = "This project doesn't ask for approval before a task is done."
-        shown = escaped(message)
-        response = self.ask()
-        self.assertEqual(self.status(), "todo")
-        self.assertContains(self.client.get(response.url), shown)
-        response = self.client.post(f"/tasks/{self.task.pk}/move/", {"status": AWAITING, "order": [self.task.pk]})
-        self.assertEqual((response.status_code, response.json()["error"]), (400, message))
-        self.login(self.omar)
-        response = self.client.post(f"/tasks/{self.task.pk}/edit/", self.task_form_data(status=AWAITING))
-        self.assertEqual(response.status_code, 200)  # the form again: the status isn't one of its choices
-        self.assertEqual(self.status(), "todo")
-        self.login(self.amina)
-        url = f"/admin/projects/task/{self.task.pk}/change/"
-        response = self.client.post(url, form_data(self.client.get(url), status=[AWAITING]))
-        self.assertContains(response, shown)
-        self.assertEqual(self.status(), "todo")
-
-    def test_the_board_my_tasks_the_form_and_the_report_look_the_same(self):
-        self.login(self.sara)
-        board = self.client.get(f"/projects/{self.project.pk}/board/").content.decode()
-        self.assertEqual(board.count('class="board-column"'), 4)
-        self.assertNotIn(AWAITING, board)
-        my_tasks = self.client.get("/my-tasks/").content.decode()
-        self.assertIn('value="done"', my_tasks)
-        self.assertNotIn("Ask for approval", my_tasks)
-        self.login(self.omar)
-        form = self.client.get(f"/tasks/{self.task.pk}/edit/").content.decode()
-        self.assertNotIn(f'value="{AWAITING}"', form)
-        self.assertNotContains(self.client.get(f"/projects/{self.project.pk}/report/"), "Awaiting approval")
-        self.assertNotContains(self.client.get(f"/projects/{self.project.pk}/"), 'id="approval"')
-
-    def test_finishing_the_last_subtask_leaves_the_main_task_as_it_is(self):
-        sub = Task.objects.create(project=self.project, parent=self.task, title="Cables", assignee=self.sara)
-        self.login(self.sara)
-        self.client.post(f"/tasks/{sub.pk}/status/", {"status": "done"})
-        self.assertEqual((self.status(sub), self.status()), ("done", "todo"))
+    def test_tasks_done_before_stay_done(self):
+        Task.objects.filter(pk=self.task.pk).update(status="done")  # done while approval was still an option
+        self.assertEqual(self.status(), "done")
+        self.assertIn("Done", self.buttons(self.page(self.sara)))
+        self.assertFalse(Notification.objects.exists())
 
 
 class AskForApprovalTests(ApprovalTestCase):
-    def setUp(self):
-        self.approval()
-
     def test_the_person_sees_ask_for_approval_instead_of_done(self):
         part = self.buttons(self.page(self.sara))
         self.assertIn(f'value="{AWAITING}"', part)
@@ -141,7 +130,7 @@ class AskForApprovalTests(ApprovalTestCase):
         self.assertIn('id="approval-note"', self.page(self.sara))
 
     def test_done_is_refused_to_the_person_on_every_path_and_nothing_changes(self):
-        message = "In this project, a manager approves a task before it is done: ask for approval instead."
+        message = "A manager of the project approves a task before it is done: ask for approval instead."
         self.login(self.sara)
         for data in ({"status": "done"}, {"status": "done", "next": "/my-tasks/"}):
             response = self.client.post(f"/tasks/{self.task.pk}/status/", data)
@@ -204,7 +193,6 @@ class AskForApprovalTests(ApprovalTestCase):
 
 class ApproveAndSendBackTests(ApprovalTestCase):
     def setUp(self):
-        self.approval()
         self.put(AWAITING, by=self.sara)
         mail.outbox.clear()
 
@@ -335,7 +323,6 @@ class DoneDateTests(ApprovalTestCase):
     """The task is done when the work was finished: when approval was asked (for the on-time figures)."""
 
     def setUp(self):
-        self.approval()
         self.task.history.update(history_date=timezone.now() - timedelta(days=30))  # created a month ago
 
     def ask_on(self, when):
@@ -375,14 +362,13 @@ class DoneDateTests(ApprovalTestCase):
 
 
 class OtherPathsTests(ApprovalTestCase):
-    def setUp(self):
-        self.approval()
-
     def test_a_new_task_cant_be_awaiting_approval(self):
         self.login(self.omar)
+        self.assertNotContains(self.client.get(f"/projects/{self.project.pk}/tasks/new/"), f'value="{AWAITING}"')
         data = self.task_form_data(title="Brand new", status=AWAITING)
         response = self.client.post(f"/projects/{self.project.pk}/tasks/new/", data)
-        self.assertContains(response, "A new task can&#x27;t be awaiting approval.")
+        self.assertEqual(response.status_code, 200)  # the form again: not one of its choices
+        self.assertIn("status", response.context["form"].errors)
         self.assertFalse(Task.objects.filter(title="Brand new").exists())
         with self.assertRaises(StatusRefused):
             change_status(Task(project=self.project, title="Direct"), AWAITING, by=self.omar)
@@ -438,62 +424,35 @@ class OtherPathsTests(ApprovalTestCase):
         self.assertFalse(Comment.objects.exists())
 
 
-class SwitchingTests(ApprovalTestCase):
-    def project_data(self, on):
-        """What the project form sends (a ticked box is sent, an unticked one isn't)."""
+class OptionRetiredTests(ApprovalTestCase):
+    """The old option "Approval before done" is gone from the forms, the admin panel and the project's page; its column
+    stays in the database (a migration never deletes data), and old changes of it still read in the Activity."""
+
+    def test_not_in_the_forms_and_what_is_sent_is_ignored(self):
         data = {"name": "Firewall", "status": "in_progress", "priority": "medium", "manager": self.omar.pk,
-                "kind": "unspecified"}
-        if on:
-            data["requires_approval"] = "on"
-        return data
-
-    def test_the_manager_and_admins_switch_it_and_a_co_manager_sees_it_locked(self):
-        def post(person, on):
-            self.login(person)
-            self.client.post(f"/projects/{self.project.pk}/edit/", self.project_data(on))
-            return Project.objects.get(pk=self.project.pk).requires_approval
-
-        self.assertTrue(post(self.omar, True))
-        self.assertTrue(post(self.lina, False))  # locked: what she sends is ignored
-        self.login(self.lina)
-        self.assertContains(self.client.get(f"/projects/{self.project.pk}/edit/"),
-                            "Only the project&#x27;s manager and admins can change this.")
-        self.assertFalse(post(self.amina, False))
-        self.login(self.nadia)
-        self.assertEqual(self.client.get(f"/projects/{self.project.pk}/edit/").status_code, 403)
-
-    def test_the_project_page_and_the_activity_say_so(self):
+                "kind": "unspecified", "requires_approval": "on"}
         self.login(self.omar)
-        self.client.post(f"/projects/{self.project.pk}/edit/", self.project_data(True))
-        self.assertContains(self.client.get(f"/projects/{self.project.pk}/"), 'id="approval"')
+        self.assertNotContains(self.client.get(f"/projects/{self.project.pk}/edit/"), "requires_approval")
+        self.assertEqual(self.client.post(f"/projects/{self.project.pk}/edit/", data).status_code, 302)
+        self.assertFalse(Project.objects.get(pk=self.project.pk).requires_approval)
+        self.login(self.amina)
+        self.assertNotContains(self.client.get("/projects/new/"), "requires_approval")
+        self.assertNotContains(self.client.get(f"/admin/projects/project/{self.project.pk}/change/"),
+                               "requires_approval")
+
+    def test_the_project_page_no_longer_says_it_and_old_changes_still_read(self):
+        project = Project.objects.get(pk=self.project.pk)
+        project.requires_approval, project._history_user = True, self.omar  # a switch made while it was an option
+        project.save()
+        self.login(self.omar)
+        self.assertNotContains(self.client.get(f"/projects/{self.project.pk}/"), 'id="approval"')
         self.assertContains(self.client.get("/activity/"), "Approval before done")
-
-    def test_switching_off_converts_nothing(self):
-        self.approval()
-        self.put(AWAITING, by=self.sara)
-        self.approval(False)
-        self.assertEqual(self.status(), AWAITING)  # still waiting
-        self.login(self.omar)
-        board = self.client.get(f"/projects/{self.project.pk}/board/").content.decode()
-        self.assertIn(f'data-status="{AWAITING}"', board)  # the column stays while a task waits
-        self.assertContains(self.client.get(f"/tasks/{self.task.pk}/edit/"), f'value="{AWAITING}"')
-        self.login(self.sara)
-        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "done"})
-        self.assertEqual(self.status(), AWAITING)  # still settled by an approver
-        self.login(self.omar)
-        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "done"})
-        self.assertEqual(self.status(), "done")
-        other = Task.objects.create(project=self.project, title="Second", assignee=self.sara)
-        self.login(self.sara)
-        self.client.post(f"/tasks/{other.pk}/status/", {"status": "done"})
-        self.assertEqual(self.status(other), "done")  # off again: Done directly
 
 
 class FiguresTests(ApprovalTestCase):
     """A task awaiting approval is an open task everywhere: not done, late when its due date is past."""
 
     def setUp(self):
-        self.approval()
         Task.objects.filter(pk=self.task.pk).update(due_date=days_from_today(-2))
         self.put(AWAITING, by=self.sara)
 
@@ -539,7 +498,6 @@ class EmailChoiceTests(ApprovalTestCase):
 
 class LanguageTests(ApprovalTestCase):
     def test_french_and_arabic(self):
-        self.approval()
         for language, ask, waiting in (("fr", escaped("Demander l'approbation"), escaped("En attente d'approbation")),
                                        ("ar", "طلب الموافقة", "بانتظار الموافقة")):
             with self.subTest(language=language):
@@ -550,7 +508,6 @@ class LanguageTests(ApprovalTestCase):
                 Task.objects.filter(pk=self.task.pk).update(status="todo")
 
     def test_the_bell_in_three_languages(self):
-        self.approval()
         self.ask()
         self.put("in_progress", by=self.omar)
         Notification.objects.create(recipient=self.sara, kind="sent_back", task=self.task, actor=self.omar)
@@ -566,7 +523,6 @@ class LanguageTests(ApprovalTestCase):
                 self.assertContains(self.client.get("/notifications/"), text)
 
     def test_the_emails_in_each_persons_language(self):
-        self.approval()
         User.objects.filter(pk=self.omar.pk).update(language="fr")
         User.objects.filter(pk=self.lina.pk).update(language="ar")
         self.ask()
@@ -579,7 +535,6 @@ class ApproverReminderTests(ApprovalTestCase):
     """Item 2 of the clean-up: the daily reminder of the people who approve lists the tasks waiting for them."""
 
     def setUp(self):
-        self.approval()
         self.put(AWAITING, by=self.sara)  # Install the firewall, due in 5 days
         self.no_date = Task.objects.create(project=self.project, title="No date", assignee=self.nadia)
         self.put(AWAITING, task=self.no_date, by=self.nadia)
@@ -605,7 +560,7 @@ class ApproverReminderTests(ApprovalTestCase):
     def test_only_projects_they_approve_in_and_never_archived(self):
         from projects.archive import archive_project, archive_task
 
-        elsewhere = Project.objects.create(name="Elsewhere", manager=self.karim, requires_approval=True)
+        elsewhere = Project.objects.create(name="Elsewhere", manager=self.karim)
         other = Task.objects.create(project=elsewhere, title="Elsewhere task", assignee=self.karim)
         change_status(other, AWAITING, by=self.karim)
         self.assertNotIn("Elsewhere task", self.waiting(self.omar)[0])

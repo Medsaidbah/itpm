@@ -167,6 +167,9 @@ it shows who works on a task through its subtasks, without a new table.
 
 ## Release 1.6 decisions (manager approval)
 
+(Changed on 2026-12-08: approval is mandatory in every project and the option is gone, see the second points,
+item 4. What follows describes the option as first built; its rules now apply to every project.)
+
 Status: **Done** on branch `v1.6`, not released yet, in the same release as "People on this task". It brings the
 first of the release's three database changes, `projects/0013`: a new column "requires_approval" on the projects and their history
 (false for every project, kept in the database too), and new choices for the task status and the notifications (no
@@ -385,10 +388,17 @@ not released yet. None of them needs a database change. Built in this order, one
    (`empty_tasks`, `empty_projects` and `delete_problem` in `projects/archive.py`, one query each), checked again
    with the item's row locked when it is deleted, and the guard lets only an archived or empty item be deleted,
    whatever the path. Its bell entries go with it; the Activity keeps "deleted the task" as before.
-4. **Validation by the manager or a co-manager** (To do). Mandatory in every project: the "Approval before done"
+4. **Validation by the manager or a co-manager** (**Done**). Mandatory in every project: the "Approval before done"
    option goes away. Admins still approve, as a backstop. The manager and the co-managers (and admins) set Done
    directly, also on their own tasks; everyone else asks for approval. Tasks already done stay done: nothing is
    converted.
+   As built: no database change. The option's column (`requires_approval`) stays, no longer read or shown (a
+   migration never deletes data); old changes of it still read in the Activity. Every rule of the manager approval
+   section applies to every project (`projects/approval.py`): "Ask for approval" replaces Done for the people who
+   don't approve (the task page, which tells them a manager approves the task, and My tasks; on the board, Done
+   takes no card from them), the board always has the "Awaiting approval" column and the printed report its line.
+   A new task can't start as "Awaiting approval", so the new task form no longer offers it. The project's page,
+   its form and the admin panel no longer show the option.
 5. **Weight as a share of the project** (To do). Shown, not typed: each task's share of its project's weight, in %,
    worked out from its weight (Small, Medium, Large, Very large stay the choices) and its project's other tasks, on the
    task page, the project's task list, the task form (a preview next to the weight) and the task export.

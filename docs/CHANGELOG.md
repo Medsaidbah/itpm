@@ -7,12 +7,12 @@
 - **People on this task.** A task's page shows who works on it: the person it is assigned to ("Responsible"), then
   the people of its subtasks (for a subtask, also the main task's people), each once. On the board, a task's card
   also shows its subtasks' people as small pictures (three at most, then "+N"). Only active accounts are shown.
-- **Manager approval before a task is done**, an option of each project ("Approval before done"), **off for every
-  project**: with it off, nothing changes. The project's manager and admins switch it on in the project form. Then
-  the task's person clicks "Ask for approval" instead of "Done" (also on My tasks; on the board, they drop the card in
-  the new "Awaiting approval" column). The manager, the co-managers and the admins get a notification and an email,
-  and approve the task (it becomes Done) or send it back with a reason (it returns to In progress, the reason is
-  added to the comments); the task's person is told. They can still set Done directly. A task awaiting approval
+- **Manager approval before a task is done, in every project.** When the work is finished, the task's person clicks
+  "Ask for approval" instead of "Done" (also on My tasks; on the board, they drop the card in the new "Awaiting
+  approval" column). The manager, the co-managers and the admins get a notification and an email, and approve the
+  task (it becomes Done) or send it back with a reason (it returns to In progress, the reason is added to the
+  comments); the task's person is told. Managers, co-managers and admins set Done directly, also on their own
+  tasks. Tasks already done stay done. A task awaiting approval
   can't be blocked or changed another way until it is approved or sent back. A task approved later counts as done
   when approval was asked (for the "done on time" figures). Until then it is an open task; it counts as late only if
   approval was asked after its due date, everywhere the app shows late tasks. The daily reminder no longer lists a
@@ -63,8 +63,8 @@
 - **Database migrations: `projects/0013`, `projects/0014`, `accounts/0010`, `projects/0015` and `accounts/0009`.** They apply by themselves when the new version
   starts. Nothing is deleted, renamed or rewritten. From 1.4.0 or earlier, the migrations listed under 1.5.0 come first.
   - `projects/0013` adds one column to the projects and to their history (`requires_approval`, false for every
-    existing project, so approval is off everywhere). The new task status and the new notification kinds only add
-    choices: no SQL, no data changed.
+    existing project; the app no longer reads it, because approval now applies to every project). The new task
+    status and the new notification kinds only add choices: no SQL, no data changed.
   - `projects/0014` adds two columns to the projects, the tasks and their history (`archived_at`, `archived_by`),
     empty everywhere: nothing is archived.
   - `projects/0015` creates the tickets table and its history (empty), and adds two empty columns to the

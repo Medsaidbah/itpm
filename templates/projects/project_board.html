@@ -28,7 +28,8 @@
       Drag a card to another column to change its status. You can move the tasks assigned to you;
       the project's manager and admins can move every card.
     {% endblocktranslate %}
-    {% if project.requires_approval %}{% translate "In this project, a manager approves a task before it is done: drop it in “Awaiting approval”. A manager drops it in Done to approve it, and sends it back from the task's page." %}{% endif %}
+    {# Release 1.6: approval in every project (projects/approval.py) #}
+    {% translate "A manager approves a task before it is done: drop it in “Awaiting approval”. A manager drops it in Done to approve it, and sends it back from the task's page." %}
   </div>
 </div>
 
@@ -44,7 +45,8 @@
     </div>
     {% comment %}
       data-status tells the script which status this column stands for. data-confirm (release 1.6): the question asked
-      before a card from another column is dropped here; Blocked has none, its dialog asks why.
+      before a card from another column is dropped here; Blocked has none, its dialog asks why. data-closed: Done takes
+      no card from the people who don't approve (approval in every project, projects/approval.py).
     {% endcomment %}
     {% if status == "done" %}
       {% translate "Mark this task as done?" as question %}{% translate "Yes, it is done" as question_yes %}
@@ -55,7 +57,7 @@
     {% else %}
       {% blocktranslate asvar question with status=label %}Change this task's status to “{{ status }}”?{% endblocktranslate %}{% translate "Yes, change" as question_yes %}
     {% endif %}
-    <div class="board-list rounded bg-body-tertiary p-2" data-status="{{ status }}"{% if question %} data-confirm="{{ question }}" data-confirm-yes="{{ question_yes }}"{% endif %}>
+    <div class="board-list rounded bg-body-tertiary p-2" data-status="{{ status }}"{% if question %} data-confirm="{{ question }}" data-confirm-yes="{{ question_yes }}"{% endif %}{% if status == "done" and not approver %} data-closed{% endif %}>
       {% for task in cards %}
       <div class="card card-sm mb-2 board-card {% if task.movable %}movable{% else %}locked{% endif %}"
            data-id="{{ task.pk }}" data-move-url="{% url 'task_move' task.pk %}">
@@ -112,7 +114,8 @@
 
     board.querySelectorAll(".board-list").forEach(function (list) {
       new Sortable(list, {
-        group: "board",           // cards can move from one column to another
+        // cards can move from one column to another, but not into a closed one (Done, for the people who don't approve)
+        group: { name: "board", put: !list.hasAttribute("data-closed") },
         filter: ".locked",        // cards you're not allowed to move stay where they are
         preventOnFilter: false,   // ...but their links still work
         animation: 150,

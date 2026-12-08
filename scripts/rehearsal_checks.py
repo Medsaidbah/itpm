@@ -101,6 +101,8 @@ def defaults():
             rows = cursor.fetchone()[0]
             print("taskblocks-empty", "ok" if rows == 0 else f"{rows}-rows")
         if "requires_approval" in project_columns:
+            # The old option's column (no longer read: approval applies to every project since the owner's second
+            # points); the check still proves that projects/0013 only wrote its default
             wrong = 0
             for table in ("projects_project", "projects_historicalproject"):
                 cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE requires_approval")

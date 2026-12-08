@@ -63,9 +63,8 @@ class ProjectForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Project
         fields = ["name", "description", "status", "priority", "manager", "start_date", "end_date",
-                  "kind", "partner", "budget", "requires_approval"]
+                  "kind", "partner", "budget"]
         labels = {
-            "requires_approval": _("Approval before done"),
             "kind": _("Type"),
             "partner": _("External partner"),
             "budget": _("Budget (MRU)"),
@@ -87,8 +86,6 @@ class ProjectForm(BootstrapFormMixin, forms.ModelForm):
         }
         help_texts = {
             "partner": _("Only for an external project."),
-            "requires_approval": _("A task's person asks for approval when the work is finished; a manager of the "
-                                   "project or an admin approves it (it becomes Done) or sends it back."),
         }
 
     def __init__(self, *args, user, **kwargs):
@@ -103,10 +100,6 @@ class ProjectForm(BootstrapFormMixin, forms.ModelForm):
         elif not self.instance.can_change_budget(user):
             self.fields["budget"].disabled = True
             self.fields["budget"].help_text = _("Only the project's manager and admins can change the budget.")
-        # Release 1.6: "Approval before done", switched by admins and the manager (co-managers see it locked)
-        if not self.instance.can_change_approval(user):
-            self.fields["requires_approval"].disabled = True
-            self.fields["requires_approval"].help_text = _("Only the project's manager and admins can change this.")
         manager = self.fields["manager"]
         # Never an executive (release 1.2): they change nothing, so they can't manage a project
         manager.queryset = manager.queryset.exclude(role=User.Role.EXECUTIVE).order_by(
@@ -195,10 +188,10 @@ class TaskForm(BootstrapFormMixin, BlockingReasonForm):
         self.status_before = self.instance.status if self.instance.pk else ""
         # The weight (release 1.4) may be left out by a form opened before the update: the task keeps its weight
         self.fields["weight"].required = False
-        # Release 1.6: the approval rules need the person saving (BlockingReasonForm.clean); "Awaiting approval" is
-        # only offered in a project that asks for approval, or for a task that awaits it already
+        # Release 1.6: the approval rules need the person saving (BlockingReasonForm.clean); a new task can't start
+        # as "Awaiting approval", so that status isn't offered for it
         self.status_user = user
-        if not (project.requires_approval or self.instance.status == Task.Status.AWAITING):
+        if not self.instance.pk:
             self.fields["status"].choices = [
                 choice for choice in self.fields["status"].choices if choice[0] != Task.Status.AWAITING]
         if self.instance.pk:

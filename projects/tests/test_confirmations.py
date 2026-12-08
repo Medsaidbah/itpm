@@ -14,7 +14,7 @@ from django.conf import settings
 
 from accounts.models import User
 from projects.archive import archive_task
-from projects.models import Project, ProjectMember, Task, Ticket
+from projects.models import ProjectMember, Task, Ticket
 
 from .base import TeamTestCase
 
@@ -46,20 +46,24 @@ class ConfirmationTests(TeamTestCase):
         page = self.html(self.sara, f"/tasks/{self.task.pk}/")
         start = page.index('action="/tasks/')
         buttons = page[start:page.index("</form>", start)]
-        self.assertIn('value="done" class="btn" data-confirm="Mark “Install the firewall” as done?"', buttons)
         self.assertIn('value="in_progress" class="btn" data-confirm="Change the status of “Install the firewall” to '
                       '“In progress”?" data-confirm-yes="Yes, change"', buttons)
+        self.assertIn('value="awaiting_approval" class="btn" data-confirm="Ask a manager to approve “Install the '
+                      'firewall”?"', buttons)
         sent = re.findall(r'<button type="submit" name="status"[^>]*>', buttons)
-        self.assertEqual(len(sent), 2)  # In progress and Done: To do is the current status, Blocked opens its dialog
+        self.assertEqual(len(sent), 2)  # In progress, Ask for approval: To do is the status, Blocked opens its dialog
         self.assertTrue(all("data-confirm=" in button for button in sent))
-        self.assertIn('data-confirm="Mark “Install the firewall” as done?"', self.html(self.sara, "/my-tasks/"))
+        # The manager approves (release 1.6, approval in every project): his Done asks, on the task page and My tasks
+        Task.objects.filter(pk=self.task.pk).update(assignee=self.omar)
+        self.assertIn('value="done" class="btn" data-confirm="Mark “Install the firewall” as done?"',
+                      self.html(self.omar, f"/tasks/{self.task.pk}/"))
+        self.assertIn('data-confirm="Mark “Install the firewall” as done?"', self.html(self.omar, "/my-tasks/"))
         Task.objects.filter(pk=self.task.pk).update(status="done")  # back to To do asks too
-        page = self.html(self.sara, f"/tasks/{self.task.pk}/")
+        page = self.html(self.omar, f"/tasks/{self.task.pk}/")
         self.assertIn('value="todo" class="btn" data-confirm="Change the status of “Install the firewall” to “To do”?"',
                       page)
 
     def test_approve_and_ask_for_approval_ask(self):
-        Project.objects.filter(pk=self.project.pk).update(requires_approval=True)
         question = 'data-confirm="Ask a manager to approve “Install the firewall”?" data-confirm-yes="Yes, ask"'
         self.assertIn(question, self.html(self.sara, f"/tasks/{self.task.pk}/"))
         self.assertIn(question, self.html(self.sara, "/my-tasks/"))
@@ -67,7 +71,6 @@ class ConfirmationTests(TeamTestCase):
         self.assertIn("Approve “Install the firewall”? It becomes Done.", self.html(self.omar, f"/tasks/{self.task.pk}/"))
 
     def test_the_board_asks_before_a_card_changes_column(self):
-        Project.objects.filter(pk=self.project.pk).update(requires_approval=True)
         page = self.html(self.omar, f"/projects/{self.project.pk}/board/")
         columns = {status: html.unescape(attributes) for status, attributes in
                    re.findall(r'<div class="board-list[^"]*" data-status="(\w+)"([^>]*)>', page)}
@@ -137,7 +140,7 @@ class ConfirmationTests(TeamTestCase):
                  "تغيير حالة هذه المهمة إلى «{new}»؟")):
             with self.subTest(language=language):
                 User.objects.filter(pk__in=[self.sara.pk, self.omar.pk]).update(language=language)
-                page = self.html(self.sara, f"/tasks/{self.task.pk}/")
+                page = self.html(self.omar, f"/tasks/{self.task.pk}/")  # the manager: Done (he approves)
                 self.assertIn(done, page)
                 self.assertIn(change, page)
                 self.assertIn(form, tag(self.html(self.omar, f"/tasks/{self.task.pk}/edit/"), '<select name="status"'))

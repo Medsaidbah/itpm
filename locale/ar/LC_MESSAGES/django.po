@@ -4474,3 +4474,15 @@ msgstr "لم يُضف شيء إلى هذه المهمة بعد، لذا يمكن
 #, python-format
 msgid "Nothing was added to the project <strong>%(name)s</strong> yet (no task, and nobody in its team besides its manager), so it can be deleted instead of archived."
 msgstr "لم يُضف شيء إلى المشروع <strong>%(name)s</strong> بعد (لا مهام، ولا أحد في فريقه غير مديره)، لذا يمكن حذفه بدلًا من أرشفته."
+
+#: projects/approval.py
+msgid "A manager of the project approves a task before it is done: ask for approval instead."
+msgstr "يوافق مدير المشروع على المهمة قبل إنجازها: اطلب الموافقة بدلًا من ذلك."
+
+#: templates/projects/task_detail.html
+msgid "A manager of the project approves this task before it is done."
+msgstr "يوافق مدير المشروع على هذه المهمة قبل إنجازها."
+
+#: templates/projects/project_board.html
+msgid "A manager approves a task before it is done: drop it in “Awaiting approval”. A manager drops it in Done to approve it, and sends it back from the task's page."
+msgstr "يوافق مدير على المهمة قبل إنجازها: ضعها في «بانتظار الموافقة». ويضعها المدير في منجزة للموافقة عليها، ويعيدها من صفحة المهمة."

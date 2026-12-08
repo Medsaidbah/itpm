@@ -61,7 +61,7 @@ class EveryPathTests(BlockTestCase):
         self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "blocked", "order": [self.task.pk],
                                                           "blocked_reason": "No rack", "blocked_expected_end": "2030-01-15"})
         self.assert_open(self.sara, "No rack", LATER)
-        self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "done", "order": [self.task.pk]})
+        self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "in_progress", "order": [self.task.pk]})
         self.assert_closed(self.sara)
 
     def test_3_the_new_task_form(self):

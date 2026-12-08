@@ -1,17 +1,18 @@
-"""Manager approval before a task is done (release 1.6, see docs/ROADMAP.md), an option of each project
-(Project.requires_approval, off by default).
+"""Manager approval before a task is done (release 1.6, see docs/ROADMAP.md). First an option of each project; the
+owner's second points (2026-12-08) made it mandatory in every project (the old option's column, Project.requires_approval,
+is no longer read).
 
-In a project that asks for it, the task's person (or anyone who may change its status) asks for approval: the task
-becomes "Awaiting approval". A manager, a co-manager or an admin (Project.can_approve) then approves it (it becomes
-Done) or sends it back with a reason (it becomes In progress again; the reason is added to the task's comments).
-An approver sets Done directly, even on their own task. Nobody else can set Done in such a project.
+The task's person (or anyone who may change its status) asks for approval: the task becomes "Awaiting approval". A
+manager, a co-manager or an admin (Project.can_approve) then approves it (it becomes Done) or sends it back with a
+reason (it becomes In progress again; the reason is added to the task's comments). An approver sets Done directly,
+even on their own task. Nobody else can set Done. Tasks that were done before stay done: nothing is converted.
 
-A task awaiting approval can only be approved or sent back, even after the option is switched off (switching it
-converts nothing): it can't be blocked, put back to To do, or reopened in another way first.
+A task awaiting approval can only be approved or sent back: it can't be blocked, put back to To do, or reopened in
+another way first.
 
 The rules are written once, in approval_problem(): projects/status.py change_status() checks them on every path
 that changes a status, and the forms (the app's and the admin panel's) check them too, to show the reason next to
-the field instead of an error page. With the option off and no task awaiting, nothing behaves differently."""
+the field instead of an error page."""
 
 from django.utils.translation import gettext as _
 
@@ -45,12 +46,8 @@ def approval_problem(task, old_status, new_status, by, reason=None, project=None
         if not reason.strip():
             return missing_sent_back_reason_message()
         return None
-    if new_status == Task.Status.AWAITING:
-        if not project.requires_approval:
-            return _("This project doesn't ask for approval before a task is done.")
-        return None
-    if new_status == Task.Status.DONE and project.requires_approval and not project.can_approve(by):
-        return _("In this project, a manager approves a task before it is done: ask for approval instead.")
+    if new_status == Task.Status.DONE and not project.can_approve(by):
+        return _("A manager of the project approves a task before it is done: ask for approval instead.")
     return None
 
 

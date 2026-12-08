@@ -149,6 +149,8 @@ class ProjectAdmin(ArchivedReadOnlyMixin, NoExecutivesMixin, SimpleHistoryAdmin)
     list_filter = ["status", "priority", "manager"]
     search_fields = ["name", "description"]
     inlines = [ProjectMemberInline, TaskInline]
+    # Release 1.6: the old "Approval before done" option is no longer used (approval in every project), so not shown
+    exclude = ["requires_approval"]
 
     @admin.display(description=gettext_lazy("Progress"))
     def progress_display(self, obj):

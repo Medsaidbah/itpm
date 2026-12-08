@@ -107,7 +107,7 @@
       <div class="card-body">
         <div class="subheader mb-3">{% translate "Status" %}</div>
         {% if can_update_status %}
-        {# Release 1.6: the buttons follow the project's approval option (views.status_buttons) #}
+        {# Release 1.6: the buttons follow the approval rules (views.status_buttons) #}
         {% comment %}
           Release 1.6: every status button asks first, in the one confirmation window (static/js/confirm.js): Done (and
           Approve), Ask for approval, To do and In progress. Blocked and Send back open their own dialog, which asks.
@@ -155,8 +155,9 @@
           {% if awaiting_since %}<div>{% blocktranslate with date=awaiting_since|date:_("d M Y") %}Approval asked on {{ date }}{% endblocktranslate %}</div>{% endif %}
           <div class="small text-secondary">{% translate "A manager of the project approves it (it becomes Done) or sends it back." %}</div>
         </div>
-        {% elif task.project.requires_approval and task.status != "done" %}
-        <div class="small text-secondary mt-3" id="approval-note">{% translate "In this project, a manager approves a task before it is done." %}</div>
+        {% elif can_update_status and not can_approve and task.status != "done" %}
+        {# Release 1.6, approval in every project: for the people who ask for it (projects/approval.py) #}
+        <div class="small text-secondary mt-3" id="approval-note">{% translate "A manager of the project approves this task before it is done." %}</div>
         {% endif %}
         {% comment %}
           Release 1.5: the task's blocks (TaskBlock, written by projects/status.py). Seen by everyone who sees the task.

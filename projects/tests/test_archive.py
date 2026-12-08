@@ -157,7 +157,6 @@ class CascadeTests(ArchiveTestCase):
         self.assertEqual([t.pk for t in self.fresh(waiting).waiting_for], [self.zeta.pk])  # waits again
 
     def test_a_task_awaiting_approval_keeps_waiting(self):
-        Project.objects.filter(pk=self.project.pk).update(requires_approval=True)
         change_status(self.fresh(self.zeta), "awaiting_approval", by=self.sara)
         archive_task(self.fresh(self.zeta), by=self.omar)
         restore_task(self.fresh(self.zeta), by=self.omar)

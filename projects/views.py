@@ -482,16 +482,16 @@ def team_manager(request, pk, user_pk):
 def status_buttons(task, user):
     """The status buttons of a task's page, as (status sent, label, kind). kind: "current" (the task's status, not a
     button), "blocked" (opens the blocking dialog), "send_back" (opens the "Send back" dialog) or "submit".
-    With approval off (release 1.6) and no task awaiting: one button per status but "Awaiting approval", as before.
-    In a project that asks for approval, "Done" becomes "Ask for approval" for the people who don't approve; a task
-    awaiting approval only has "Approve" and "Send back", for the people who approve (projects/approval.py)."""
+    One button per status but "Awaiting approval". Release 1.6, approval in every project (projects/approval.py):
+    "Done" becomes "Ask for approval" for the people who don't approve; a task awaiting approval only has "Approve" and
+    "Send back", for the people who approve."""
     project = task.project
     if task.status == Task.Status.AWAITING:
         buttons = [(task.status, task.get_status_display(), "current")]
         if project.can_approve(user):
             buttons += [(Task.Status.DONE, _("Approve"), "submit"), (Task.Status.IN_PROGRESS, _("Send back"), "send_back")]
         return buttons
-    ask_instead = project.requires_approval and not project.can_approve(user)
+    ask_instead = not project.can_approve(user)
     buttons = []
     for value, label in Task.Status.choices:
         if value == Task.Status.AWAITING:
@@ -860,7 +860,7 @@ def attachment_preview(request, pk):
 
 @login_required
 def project_board(request, pk):
-    """The project's tasks as cards in four columns, one column per status."""
+    """The project's tasks as cards in five columns, one per status (release 1.6: "Awaiting approval" too)."""
     project = get_object_or_404(visible_projects(request), pk=pk)
     # Cards keep the order people chose by dragging ("position"), then their due date
     # The subtasks and their people come with the cards in one more query (release 1.6), not one query per card
@@ -880,12 +880,11 @@ def project_board(request, pk):
         task.subtask_people = active_people(task.subtasks.all(), leave_out=task.assignee)
         cards_by_status[task.status].append(task)
 
-    # Release 1.6: the "Awaiting approval" column only in a project that asks for approval, or while a task awaits
-    shown = [status for status in Task.Status.values
-             if status != Task.Status.AWAITING or project.requires_approval or cards_by_status[status]]
     context = {
         "project": project,
-        "columns": [(status, label, cards_by_status[status]) for status, label in Task.Status.choices if status in shown],
+        "columns": [(status, label, cards_by_status[status]) for status, label in Task.Status.choices],
+        # Release 1.6, approval in every project: only the people who approve drop a card on Done
+        "approver": approver,
     }
     return render(request, "projects/project_board.html", context)
 
@@ -1056,11 +1055,11 @@ def my_tasks(request):
     sections = {"overdue": [], "this_week": [], "later": [], "no_date": []}
     approves = {}  # project id -> may the person approve there (asked once per project, not once per task)
     for task in open_tasks:
-        # Release 1.6: in a project that asks for approval, the one-click "Done" asks for approval instead (for the
-        # people who don't approve); a task awaiting approval has no button
-        if task.project.requires_approval and task.project_id not in approves:
+        # Release 1.6, approval in every project: the one-click "Done" asks for approval instead (for the people who
+        # don't approve); a task awaiting approval has no button
+        if task.project_id not in approves:
             approves[task.project_id] = task.project.can_approve(request.user)
-        task.ask_approval = task.project.requires_approval and not approves[task.project_id]
+        task.ask_approval = not approves[task.project_id]
         if task.due_date is None:
             sections["no_date"].append(task)
         elif task.is_overdue:

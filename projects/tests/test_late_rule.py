@@ -28,15 +28,13 @@ def ago(days):
 
 
 class LateRuleTestCase(TeamTestCase):
-    """Firewall asks for approval. Due 3 days ago, all Sara's: "In time" (approval asked 5 days ago), "Asked late"
+    """Approval in every project. Due 3 days ago, all Sara's: "In time" (approval asked 5 days ago), "Asked late"
     (asked yesterday) and "Plain late" (in progress). Omar manages the project."""
 
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
         User.objects.update(language="en")
-        Project.objects.filter(pk=cls.project.pk).update(requires_approval=True)
-        cls.project.refresh_from_db()
         cls.in_time = cls.waiting("In time", asked=ago(5))
         cls.asked_late = cls.waiting("Asked late", asked=ago(1))
         cls.plain_late = Task.objects.create(project=cls.project, title="Plain late", assignee=cls.sara,
@@ -90,8 +88,7 @@ class RuleTests(LateRuleTestCase):
                 late = Task.objects.late().filter(pk=task.pk).exists()
                 self.assertEqual((fresh.is_overdue, listed.is_overdue), (late, late))
 
-    def test_with_the_option_off_late_is_as_before(self):
-        Project.objects.filter(pk=self.project.pk).update(requires_approval=False)
+    def test_without_tasks_awaiting_approval_late_is_as_before(self):
         for task in Task.objects.filter(status=AWAITING):  # (archived: out of every list)
             archive_task(task, by=self.omar)
         due = Task.objects.not_archived().filter(due_date__lt=timezone.localdate()).exclude(status="done")

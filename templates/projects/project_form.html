@@ -46,11 +46,9 @@
         <div class="row" id="partner-field">
           <div class="col-md-6">{% include "includes/form_field.html" with field=form.partner %}</div>
         </div>
-        {# Release 1.6: manager approval before a task is done (changed by admins and the manager; locked otherwise) #}
-        {% include "includes/form_field.html" with field=form.requires_approval %}
       </div>
       <div class="card-footer d-flex flex-wrap justify-content-end gap-2">
-        {# Release 1.6: deleting is done from an archived project's page (admins only), not from this form #}
+        {# Release 1.6: deleting is done from the project's page (projects/archive.py), not from this form #}
         <a href="{% if project %}{{ project.get_absolute_url }}{% else %}{% url 'project_list' %}{% endif %}" class="btn">{% translate "Cancel" %}</a>
         <button type="submit" class="btn btn-primary">{% if project %}{% translate "Save changes" %}{% else %}{% translate "Create project" %}{% endif %}</button>
       </div>

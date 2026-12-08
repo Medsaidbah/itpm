@@ -113,8 +113,9 @@ class StatusButtonTests(BlockingTestCase):
         self.assert_nothing_changed(status="in_progress")
 
     def test_other_statuses_are_unchanged(self):
-        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "done"})
-        self.assert_nothing_changed(status="done")
+        # Release 1.6: approval in every project, so the person asks for it instead of setting Done
+        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "awaiting_approval"})
+        self.assert_nothing_changed(status="awaiting_approval")
 
     def test_only_the_people_who_may_change_the_status(self):
         self.login(self.karim)  # outside the project

@@ -117,7 +117,6 @@ class ArchitectureTests(TeamTestCase):
         called = {ast.unparse(node.func) for node in ast.walk(function) if isinstance(node, ast.Call)}
         self.assertIn("approval_problem", called)
         # And for real: a path that called change_status directly would be refused just the same
-        Project.objects.filter(pk=self.project.pk).update(requires_approval=True)
         with self.assertRaises(StatusRefused):
             change_status(Task.objects.get(pk=self.task.pk), "done", by=self.sara)
         self.assertEqual(Task.objects.get(pk=self.task.pk).status, "todo")
@@ -171,12 +170,19 @@ class EveryPathTests(StatusWatchMixin, TeamTestCase):
         self.login(self.sara)
         self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "in_progress"})
         self.assertEqual(self.status(), "in_progress")
-        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "done", "next": "/my-tasks/"})  # My tasks
+        # Release 1.6, approval in every project: the person asks (here from My tasks), the manager approves
+        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "awaiting_approval", "next": "/my-tasks/"})
+        self.assertEqual(self.status(), "awaiting_approval")
+        self.login(self.omar)
+        self.client.post(f"/tasks/{self.task.pk}/status/", {"status": "done", "next": "/my-tasks/"})
         self.assertEqual(self.status(), "done")
         self.assertEqual(self.outside, [])
 
     def test_2_the_board(self):
         self.login(self.sara)
+        self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "awaiting_approval", "order": [self.task.pk]})
+        self.assertEqual((self.status(), self.outside), ("awaiting_approval", []))
+        self.login(self.omar)
         self.client.post(f"/tasks/{self.task.pk}/move/", {"status": "done", "order": [self.task.pk]})
         self.assertEqual((self.status(), self.outside), ("done", []))
 
@@ -280,12 +286,8 @@ class ChangeStatusTests(TeamTestCase):
 
 
 class EveryPathApprovalTests(StatusWatchMixin, TeamTestCase):
-    """Release 1.6, approval on: on each of the seven paths, "Done" is refused to the people who don't approve, a
+    """Release 1.6, approval in every project: on each of the seven paths, "Done" is refused to the people who don't approve, a
     task awaiting approval only leaves it through an approver, and nothing goes around change_status()."""
-
-    def setUp(self):
-        super().setUp()
-        Project.objects.filter(pk=self.project.pk).update(requires_approval=True)
 
     def awaiting(self):
         change_status(Task.objects.get(pk=self.task.pk), "awaiting_approval", by=self.sara)

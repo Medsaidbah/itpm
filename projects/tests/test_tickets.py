@@ -122,16 +122,18 @@ class HandlingTests(TicketTestCase):
         self.assertNotIn(f"/tasks/{task.pk}/", page)  # never the task
         self.assertEqual(self.client.get(f"/tasks/{task.pk}/").status_code, 404)
         self.login(self.sara)
-        self.client.post(f"/tasks/{task.pk}/status/", {"status": "done"})
+        self.client.post(f"/tasks/{task.pk}/status/", {"status": "awaiting_approval"})  # approval in every project
+        self.assertEqual(self.fresh(self.ticket).status, "open")
+        self.login(self.omar)
+        self.client.post(f"/tasks/{task.pk}/status/", {"status": "done"})  # approved
         ticket = self.fresh(self.ticket)
-        self.assertEqual((ticket.status, ticket.closed_by, ticket.closed_by_its_task), ("closed", self.sara, True))
+        self.assertEqual((ticket.status, ticket.closed_by, ticket.closed_by_its_task), ("closed", self.omar, True))
         self.assertEqual(Notification.objects.get(kind="ticket_closed").recipient, self.karim)
         self.assertIn("Ticket closed: A new laptop", [email.subject for email in mail.outbox])
         self.login(self.karim)
         self.assertContains(self.client.get(f"/tickets/{self.ticket.pk}/"), "the work is done")
 
     def test_every_task_rule_applies(self):
-        Project.objects.filter(pk=self.project.pk).update(requires_approval=True)
         self.convert()
         task = self.fresh(self.ticket).task
         self.login(self.sara)

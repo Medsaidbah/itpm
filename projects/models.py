@@ -155,8 +155,9 @@ class Project(models.Model):
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.UNSPECIFIED, db_default=Kind.UNSPECIFIED)
     partner = models.CharField(max_length=200, blank=True, default="", db_default="")  # only external projects (see clean)
     budget = models.PositiveBigIntegerField(null=True, blank=True)
-    # Release 1.6: a task of this project needs a manager's approval before it is done (projects/status.py). Off by
-    # default; db_default, like above, so an older version can still create projects after the migration.
+    # Release 1.6: once the option "Approval before done". No longer read or shown: the owner's second points
+    # (2026-12-08) made approval mandatory in every project (projects/approval.py). The column stays, because a
+    # migration never deletes data; db_default, like above, so an older version can still create projects.
     requires_approval = models.BooleanField(default=False, db_default=False)
     # Release 1.6: archived instead of deleted (projects/archive.py). Empty: not archived. Nullable, so an older version
     # of the app can still create projects after the migration (they aren't archived).
@@ -236,10 +237,6 @@ class Project(models.Model):
         """Release 1.6: who approves a task awaiting approval, or sends it back: admins, the manager and the
         co-managers (the people who can edit the project). The only place the rule is written."""
         return self.can_edit(user)
-
-    def can_change_approval(self, user):
-        """Who switches "Approval before done" on or off: admins and the project's manager (like the budget)."""
-        return not self.is_archived and (user.is_admin or user.pk == self.manager_id)
 
     def can_edit(self, user):
         """Who may change this project, its tasks and its team: admins, the project's manager
