@@ -34,9 +34,7 @@
 
 {# data-csrf: the security token the drag-and-drop script sends with each move. #}
 {# data-error: the message shown if a move fails, in the language of the page. #}
-{# data-confirm-done: the question asked before a card is dropped on Done (release 1.6) #}
 <div class="board" id="board" data-csrf="{{ csrf_token }}"
-     data-confirm-done="{% translate 'Mark this task as done?' %}" data-confirm-done-yes="{% translate 'Yes, it is done' %}"
      data-error="{% translate "This card couldn't be moved. The page will reload." %}">
   {% for status, label, cards in columns %}
   <div class="board-column">
@@ -44,8 +42,20 @@
       <h3 class="h4 mb-0 me-2">{{ label }}</h3>
       <span class="badge bg-secondary-lt board-count">{{ cards|length }}</span>
     </div>
-    {# data-status tells the script which status this column stands for #}
-    <div class="board-list rounded bg-body-tertiary p-2" data-status="{{ status }}">
+    {% comment %}
+      data-status tells the script which status this column stands for. data-confirm (release 1.6): the question asked
+      before a card from another column is dropped here; Blocked has none, its dialog asks why.
+    {% endcomment %}
+    {% if status == "done" %}
+      {% translate "Mark this task as done?" as question %}{% translate "Yes, it is done" as question_yes %}
+    {% elif status == "awaiting_approval" %}
+      {% translate "Ask a manager to approve this task?" as question %}{% translate "Yes, ask" as question_yes %}
+    {% elif status == "blocked" %}
+      {% firstof "" as question %}
+    {% else %}
+      {% blocktranslate asvar question with status=label %}Change this task's status to “{{ status }}”?{% endblocktranslate %}{% translate "Yes, change" as question_yes %}
+    {% endif %}
+    <div class="board-list rounded bg-body-tertiary p-2" data-status="{{ status }}"{% if question %} data-confirm="{{ question }}" data-confirm-yes="{{ question_yes }}"{% endif %}>
       {% for task in cards %}
       <div class="card card-sm mb-2 board-card {% if task.movable %}movable{% else %}locked{% endif %}"
            data-id="{{ task.pk }}" data-move-url="{% url 'task_move' task.pk %}">
@@ -110,21 +120,21 @@
         delayOnTouchOnly: true,
         onEnd: function (event) {
           if (event.from === event.to && event.oldIndex === event.newIndex) return;  // dropped where it was
-          // Into Blocked from another column: ask why first (moving inside Blocked needs no reason)
-          if (event.to.dataset.status === "blocked" && event.from !== event.to) {
+          // A new order inside a column: the status doesn't change, nothing to ask
+          if (event.from === event.to) {
+            sendMove(event, "");
+            return;
+          }
+          // Into Blocked: ask why first
+          if (event.to.dataset.status === "blocked") {
             waiting = event;
             blockDialog.show();
             return;
           }
-          // Into Done from another column: the one confirmation window first; "no" puts the card back
-          if (event.to.dataset.status === "done" && event.from !== event.to && window.confirmAction) {
-            confirmAction(board.dataset.confirmDone, board.dataset.confirmDoneYes).then(function (ok) {
-              if (ok) {
-                sendMove(event, "");
-              } else {
-                event.from.insertBefore(event.item, event.from.children[event.oldIndex] || null);
-                refreshCounts();
-              }
+          // Into another column: the one confirmation window first (release 1.6); "no" puts the card back
+          if (event.to.dataset.confirm && window.confirmAction) {
+            confirmAction(event.to.dataset.confirm, event.to.dataset.confirmYes).then(function (ok) {
+              if (ok) sendMove(event, ""); else putBack(event);
             });
             return;
           }
@@ -132,6 +142,12 @@
         },
       });
     });
+
+    // A move that was not sent: the card goes back where it was
+    function putBack(event) {
+      event.from.insertBefore(event.item, event.from.children[event.oldIndex] || null);
+      refreshCounts();
+    }
 
     // Tell the server the card's new column and the order of that column (and the reason, for Blocked)
     function sendMove(event, reason, expectedEnd) {
@@ -184,8 +200,7 @@
       if (!waiting) return;
       var move = waiting;
       waiting = null;
-      move.from.insertBefore(move.item, move.from.children[move.oldIndex] || null);
-      refreshCounts();
+      putBack(move);
     });
   })();
 </script>

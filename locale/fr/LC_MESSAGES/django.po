@@ -4245,3 +4245,31 @@ msgstr "Toutes les tâches des projets que vous voyez. Filtrez-les, triez-les pa
 #: projects/views.py
 msgid "Active projects only"
 msgstr "Projets actifs seulement"
+
+#: templates/projects/my_tasks.html templates/projects/task_detail.html
+#, python-format
+msgid "Ask a manager to approve “%(title)s”?"
+msgstr "Demander à un chef du projet d'approuver « %(title)s » ?"
+
+#: templates/projects/my_tasks.html templates/projects/project_board.html templates/projects/task_detail.html
+msgid "Yes, ask"
+msgstr "Oui, demander"
+
+#: templates/projects/task_detail.html
+#, python-format
+msgid "Change the status of “%(title)s” to “%(status)s”?"
+msgstr "Changer le statut de « %(title)s » en « %(status)s » ?"
+
+#: templates/projects/project_board.html
+msgid "Ask a manager to approve this task?"
+msgstr "Demander à un chef du projet d'approuver cette tâche ?"
+
+#: projects/forms.py templates/projects/project_board.html
+#, python-format
+msgid "Change this task's status to “%(status)s”?"
+msgstr "Changer le statut de cette tâche en « %(status)s » ?"
+
+#: projects/forms.py
+#, python-format
+msgid "Change the project's status to “%(status)s”?"
+msgstr "Changer le statut du projet en « %(status)s » ?"

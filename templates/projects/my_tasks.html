@@ -44,12 +44,14 @@
           <td class="text-nowrap {% if task.is_overdue %}text-danger{% else %}text-secondary{% endif %}">{{ task.due_date|date:_("d M Y")|default:"" }}</td>
           <td class="w-1">
             {% if task.status != "awaiting_approval" %}
-            {# One click marks the task done (or asks for approval, release 1.6); "next" brings you back to this page #}
+            {# One click marks the task done (or asks for approval, release 1.6), after the confirmation window; "next" brings you back to this page #}
             <form method="post" action="{% url 'task_status' task.pk %}">
               {% csrf_token %}
               <input type="hidden" name="next" value="{% url 'my_tasks' %}">
               {% if task.ask_approval %}
+              {% blocktranslate asvar ask_question with title=task.title %}Ask a manager to approve “{{ title }}”?{% endblocktranslate %}
               <button type="submit" name="status" value="awaiting_approval" class="btn btn-sm btn-ghost-purple btn-icon"
+                      data-confirm="{{ ask_question }}" data-confirm-yes="{% translate 'Yes, ask' %}"
                       title="{% translate 'Ask for approval' %}" aria-label="{% blocktranslate with title=task.title %}Ask for approval of {{ title }}{% endblocktranslate %}"><i class="ti ti-send"></i></button>
               {% else %}
               {% blocktranslate asvar done_question with title=task.title %}Mark “{{ title }}” as done?{% endblocktranslate %}

@@ -11,6 +11,7 @@
     <div class="page-pretitle"><bdi>{{ project }}</bdi></div>
     <h2 class="page-title mb-4">{% if task %}{% translate "Edit task" %}{% else %}{% translate "New task" %}{% endif %}</h2>
 
+    {# Release 1.6: a changed status asks before saving (TaskForm, static/js/confirm.js) #}
     <form method="post" class="card">
       {% csrf_token %}
       <div class="card-body">

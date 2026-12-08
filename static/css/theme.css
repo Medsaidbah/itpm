@@ -144,3 +144,6 @@ tr[data-href]:hover > td:last-child::after { opacity: 1; }
 .clickable-card .go { color: var(--ddi-green-700); }
 .badge { cursor: default; }
 a .badge, .badge[href] { cursor: pointer; }
+
+/* ---------- The confirmation window (release 1.6): one question per line when a form asks several ---------- */
+#confirm-text { white-space: pre-line; }

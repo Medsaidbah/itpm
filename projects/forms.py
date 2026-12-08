@@ -22,6 +22,13 @@ def check_file(file):
     return file
 
 
+def ask_before_change(field, saved, question):
+    """Release 1.6: the page asks `question` in the confirmation window (static/js/confirm.js) before the form is sent
+    with this field changed from its saved value. In the question, {new} becomes the option chosen."""
+    field.widget.attrs.update({"data-initial": "" if saved is None else saved, "data-confirm-change": question,
+                               "data-confirm-yes": gettext("Yes, change")})
+
+
 class BootstrapFormMixin:
     """Gives every field the CSS classes the Tabler design expects.
     Any form that lists this mixin first gets the same look."""
@@ -112,8 +119,12 @@ class ProjectForm(BootstrapFormMixin, forms.ModelForm):
             manager.help_text = _("Only admins can change the manager.")
         else:
             manager.help_text = _("The manager can edit the project, its tasks and its team.")
-            # Release 1.6: the page asks before the manager is changed (static/js/confirm.js)
-            manager.widget.attrs["data-initial"] = self.instance.manager_id or ""
+        if self.instance.pk:
+            # Release 1.6: the page asks before a changed manager or status is saved (static/js/confirm.js)
+            ask_before_change(manager, self.instance.manager_id,
+                              gettext("Change the project's manager? The current manager stays in the team, as a member."))
+            ask_before_change(self.fields["status"], self.instance.status,
+                              gettext("Change the project's status to “%(status)s”?") % {"status": "{new}"})
 
 
     def clean_kind(self):
@@ -190,6 +201,10 @@ class TaskForm(BootstrapFormMixin, BlockingReasonForm):
         if not (project.requires_approval or self.instance.status == Task.Status.AWAITING):
             self.fields["status"].choices = [
                 choice for choice in self.fields["status"].choices if choice[0] != Task.Status.AWAITING]
+        if self.instance.pk:
+            # Release 1.6: the page asks before a changed status is saved (static/js/confirm.js)
+            ask_before_change(self.fields["status"], self.instance.status,
+                              gettext("Change this task's status to “%(status)s”?") % {"status": "{new}"})
 
         # Only this project's tasks can be chosen, and never the task itself. Release 1.6: never an archived task,
         # but the archived tasks this one already waits for stay ticked (saving the form keeps the links)

@@ -105,7 +105,8 @@
         {% if can_update_status %}
         {# Release 1.6: the buttons follow the project's approval option (views.status_buttons) #}
         {% comment %}
-          Release 1.6: Done (and Approve) asks first, in the one confirmation window (static/js/confirm.js)
+          Release 1.6: every status button asks first, in the one confirmation window (static/js/confirm.js): Done (and
+          Approve), Ask for approval, To do and In progress. Blocked and Send back open their own dialog, which asks.
         {% endcomment %}
         {% if task.status == "awaiting_approval" %}
         {% blocktranslate asvar done_question with title=task.title %}Approve “{{ title }}”? It becomes Done.{% endblocktranslate %}
@@ -114,6 +115,7 @@
         {% blocktranslate asvar done_question with title=task.title %}Mark “{{ title }}” as done?{% endblocktranslate %}
         {% translate "Yes, it is done" as done_yes %}
         {% endif %}
+        {% blocktranslate asvar ask_question with title=task.title %}Ask a manager to approve “{{ title }}”?{% endblocktranslate %}
         <form method="post" action="{% url 'task_status' task.pk %}" class="btn-list">
           {% csrf_token %}
           {% for value, label, kind in status_buttons %}
@@ -127,8 +129,11 @@
           <button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#send-back-dialog">{{ label }}</button>
           {% elif value == "done" %}
           <button type="submit" name="status" value="{{ value }}" class="btn" data-confirm="{{ done_question }}" data-confirm-yes="{{ done_yes }}">{{ label }}</button>
+          {% elif value == "awaiting_approval" %}
+          <button type="submit" name="status" value="{{ value }}" class="btn" data-confirm="{{ ask_question }}" data-confirm-yes="{% translate 'Yes, ask' %}">{{ label }}</button>
           {% else %}
-          <button type="submit" name="status" value="{{ value }}" class="btn">{{ label }}</button>
+          {% blocktranslate asvar status_question with title=task.title status=label %}Change the status of “{{ title }}” to “{{ status }}”?{% endblocktranslate %}
+          <button type="submit" name="status" value="{{ value }}" class="btn" data-confirm="{{ status_question }}" data-confirm-yes="{% translate 'Yes, change' %}">{{ label }}</button>
           {% endif %}
           {% endfor %}
         </form>

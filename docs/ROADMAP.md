@@ -325,7 +325,8 @@ Asked by the owner, built with the recommended defaults, on branch `v1.6`, not r
   field was changed), deleting a comment or a file (the old browser pop-ups now use the same window). Not before To
   do / In progress, reordering cards, comments, file uploads or the edit forms (their Save button is the step). The
   delete pages and the blocking and send-back dialogs stay as they are. Without JavaScript the actions go through: the
-  server's rules don't change.
+  server's rules don't change. (Changed on 2026-12-08: every status change now asks, see the second points,
+  item 2.)
 - **Feedback** (**Done**). A "Feedback" button in the top bar of every page (not for external accounts), besides the
   user menu's item. A remark can carry a file (a screenshot; the task files' rule). Every admin gets a bell entry for
   each new remark (not the sender). Admins reply in Administration > Feedback (replying marks it read); the author
@@ -359,10 +360,15 @@ not released yet. None of them needs a database change. Built in this order, one
 
 1. **Budget beside Type** (**Done**). In the project form (new and edit), the budget is on the type's row (for the
    people who see the budget); the external partner, shown only for an external project, has its own row below.
-2. **Confirm every status change** (To do). Every change of a task's status asks first: To do and In progress too, on
-   the task page, My tasks and the board (a drag that is cancelled puts the card back), "Ask for approval", and a status
-   changed in the task's edit form. A project's status asks only when its Status field was changed in the edit form.
-   The blocking and send-back dialogs stay as they are (they already ask).
+2. **Confirm every status change** (**Done**). Every change of a task's status asks first: To do and In progress too,
+   on the task page, My tasks and the board (a drag that is cancelled puts the card back), "Ask for approval", and a
+   status changed in the task's edit form. A project's status asks only when its Status field was changed in the edit
+   form. The blocking and send-back dialogs stay as they are (they already ask).
+   As built: the question names the new status ("Change the status of “…” to “In progress”?"); on the board, each
+   column but Blocked carries its question, and a new order inside a column asks nothing. In the edit forms a field
+   asks when it was changed (`data-confirm-change` in `static/js/confirm.js`, set by `ask_before_change` in
+   `projects/forms.py`); a project form with a changed status and manager asks both in one window. The new task and
+   new project forms don't ask (nothing changes), nor does the admin panel (its Save button is the step).
 3. **Delete an empty task or project** (To do). Without archiving it first, by the people who may archive it (a task:
    admins, the manager, the co-managers; a project: admins and the main manager), with no time limit, after a
    confirmation. Empty means, for a task: no comment, file, subtask or link to another task, never blocked, not made
@@ -381,12 +387,12 @@ not released yet. None of them needs a database change. Built in this order, one
    and buttons, Noto Sans Arabic kept for Arabic body text and tables; digits stay 0-9), the green band between red
    lines with the emblem, the State's name and motto. Louguiya Bold writes the State's name in Arabic (the charter's
    "Mauritanie" font isn't available). The emblem is converted from the charter's own file. The mock-ups are refreshed
-   to today's app, with the login page, for the owner's approval before the build. Open: the owner confirms that
-   the app may include the Louguiya font files (nothing in the charter's folder says so).
+   to today's app, with the login page, for the owner's approval before the build. The owner confirmed on
+   2026-12-08 that the app may include the Louguiya font files.
 
 ## Decided later
 
 - Activity page (decided by the product owner on 2026-11-25): it stays as it is. Any teammate sees a person's
   actions in the projects they share; nothing is restricted.
 
-Open: whether the app may include the Louguiya font files (the second points, item 6).
+No decision is open.

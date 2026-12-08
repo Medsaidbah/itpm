@@ -38,9 +38,11 @@
   stands, and is told when it is taken in hand or closed. Executives read the queue.
 - **External accounts.** An admin can give an account the new role "External (tickets only)": that person opens
   tickets and sees only their own, and nothing else of the app (no projects, tasks, people or reports).
-- **Confirmations.** Marking a task Done (or approving it, also on the board and My tasks), restoring, closing a ticket,
-  removing someone from a team, changing a manager role or a project's manager, and deleting a comment or a file now
-  ask "Are you sure?" in one window first. Everyday changes (To do, In progress, comments, files) don't.
+- **Confirmations.** Every change of a task's status (To do, In progress, Done, asking for approval, approving; on the
+  task's page, My tasks, the board and the edit form), a project's status or manager changed in its form, restoring,
+  closing a ticket, removing someone from a team, changing a manager role, and deleting a comment or a file now ask
+  "Are you sure?" in one window first. On the board, "No" puts the card back. Comments, files and the other changes
+  of the forms don't ask.
 - **Feedback.** A "Feedback" button at the top of every page. You can add a screenshot. Admins are told of each new
   remark and can reply; you read the replies, and whether your remarks were read, under "My feedback".
 - **Filter, sort and group lists.** A new "Tasks" page lists every task of the projects you can see: filter by state,
