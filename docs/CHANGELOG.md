@@ -50,6 +50,8 @@
 - **Clickable everywhere it helps.** A whole row of a list opens its project, task or ticket; the Dashboard's numbers
   and each person's workload bar open the matching list; names open people's pages. What can be clicked looks the same
   everywhere (the hand pointer, a light green row, an arrow).
+- **Project form.** The budget is now beside the type; the external partner (only for an external project) comes
+  below them.
 
 ### What MTNIMA needs to know
 

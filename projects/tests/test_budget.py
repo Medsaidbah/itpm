@@ -150,6 +150,20 @@ class ProjectFormTests(BudgetTestCase):
         self.edit(self.omar, kind="internal", partner="Mauritel")
         self.assertEqual(Project.objects.get(pk=self.project.pk).partner, "")
 
+    def test_the_budget_beside_the_type_and_the_partner_below(self):
+        """The owner's point of 2026-12-08: the budget is on the type's row, in the new project form and the edit
+        form; the partner (shown only for an external project) has its own row below them."""
+        for person, address in ((self.amina, "/projects/new/"), (self.omar, f"/projects/{self.project.pk}/edit/"),
+                                (self.nadia, f"/projects/{self.project.pk}/edit/")):
+            with self.subTest(person=person.username, address=address):
+                self.login(person)
+                page = self.client.get(address).content.decode()
+                row, below = page.split('id="kind-budget"', 1)[1].split('id="partner-field"', 1)
+                self.assertIn('name="kind"', row)
+                self.assertIn('name="budget"', row)
+                self.assertNotIn('name="partner"', row)
+                self.assertIn('name="partner"', below)
+
     def test_a_form_opened_before_the_update_keeps_the_type(self):
         Project.objects.filter(pk=self.project.pk).update(kind="internal")
         data = self.form_data()

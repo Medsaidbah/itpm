@@ -31,17 +31,20 @@
           <div class="col-md-6">{% include "includes/form_field.html" with field=form.start_date %}</div>
           <div class="col-md-6">{% include "includes/form_field.html" with field=form.end_date %}</div>
         </div>
-        {# Release 1.3: the type, and the partner of an external project (the script below shows it only then) #}
-        <div class="row">
+        {% comment %}
+          Release 1.3: the type, with the budget beside it (only in the form of the people who may see it,
+          Project.can_see_budget), and below them the partner of an external project (the script below shows it
+          only then)
+        {% endcomment %}
+        <div class="row" id="kind-budget">
           <div class="col-md-6">{% include "includes/form_field.html" with field=form.kind %}</div>
-          <div class="col-md-6" id="partner-field">{% include "includes/form_field.html" with field=form.partner %}</div>
-        </div>
-        {# The budget: only in the form of the people who may see it (Project.can_see_budget) #}
-        {% if form.budget %}
-        <div class="row">
+          {% if form.budget %}
           <div class="col-md-6">{% include "includes/form_field.html" with field=form.budget %}</div>
+          {% endif %}
         </div>
-        {% endif %}
+        <div class="row" id="partner-field">
+          <div class="col-md-6">{% include "includes/form_field.html" with field=form.partner %}</div>
+        </div>
         {# Release 1.6: manager approval before a task is done (changed by admins and the manager; locked otherwise) #}
         {% include "includes/form_field.html" with field=form.requires_approval %}
       </div>

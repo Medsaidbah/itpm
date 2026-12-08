@@ -352,9 +352,41 @@ Asked by the owner, built with the recommended defaults, on branch `v1.6`, not r
   tasks. A project's late-task number opens those tasks; the manager's and the people's names link to their pages
   (only for the people who may open them, as everywhere).
 
+## Release 1.6: the owner's second points (2026-12-08)
+
+Asked by the owner on 2026-12-08, built with the recommended answers, which the owner accepted, on branch `v1.6`,
+not released yet. None of them needs a database change. Built in this order, one commit each:
+
+1. **Budget beside Type** (**Done**). In the project form (new and edit), the budget is on the type's row (for the
+   people who see the budget); the external partner, shown only for an external project, has its own row below.
+2. **Confirm every status change** (To do). Every change of a task's status asks first: To do and In progress too, on
+   the task page, My tasks and the board (a drag that is cancelled puts the card back), "Ask for approval", and a status
+   changed in the task's edit form. A project's status asks only when its Status field was changed in the edit form.
+   The blocking and send-back dialogs stay as they are (they already ask).
+3. **Delete an empty task or project** (To do). Without archiving it first, by the people who may archive it (a task:
+   admins, the manager, the co-managers; a project: admins and the main manager), with no time limit, after a
+   confirmation. Empty means, for a task: no comment, file, subtask or link to another task, never blocked, not made
+   from a ticket, and still To do (editing its title or dates adds nothing); for a project: no task (archived ones
+   count) and nobody in the team besides the manager. Anything else can only be archived; deleting an archived item
+   stays for admins only, as before.
+4. **Validation by the manager or a co-manager** (To do). Mandatory in every project: the "Approval before done"
+   option goes away. Admins still approve, as a backstop. The manager and the co-managers (and admins) set Done
+   directly, also on their own tasks; everyone else asks for approval. Tasks already done stay done: nothing is
+   converted.
+5. **Weight as a share of the project** (To do). Shown, not typed: each task's share of its project's weight, in %,
+   worked out from its weight (Small, Medium, Large, Very large stay the choices) and its project's other tasks, on the
+   task page, the project's task list, the task form (a preview next to the weight) and the task export.
+6. **The national graphic charter** (To do). The design follows the charter of May 2020 (`professionel-design/`, not in
+   Git): its colours, the Louguiya fonts (Louguiya FR for French and English; Louguiya Arabic for the header, titles
+   and buttons, Noto Sans Arabic kept for Arabic body text and tables; digits stay 0-9), the green band between red
+   lines with the emblem, the State's name and motto. Louguiya Bold writes the State's name in Arabic (the charter's
+   "Mauritanie" font isn't available). The emblem is converted from the charter's own file. The mock-ups are refreshed
+   to today's app, with the login page, for the owner's approval before the build. Open: the owner confirms that
+   the app may include the Louguiya font files (nothing in the charter's folder says so).
+
 ## Decided later
 
 - Activity page (decided by the product owner on 2026-11-25): it stays as it is. Any teammate sees a person's
   actions in the projects they share; nothing is restricted.
 
-No decision is open.
+Open: whether the app may include the Louguiya font files (the second points, item 6).
