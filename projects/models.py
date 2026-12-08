@@ -1,5 +1,6 @@
 import os
 from datetime import timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -421,6 +422,15 @@ def late_tasks(today=None):
     return Q(due_date__lt=today or timezone.localdate()) & ~Q(status=Task.Status.DONE) & not_archived & Q(still_late)
 
 
+def weight_share(weight, total):
+    """A task's share of its project's weight, in % with one decimal (release 1.6, the owner's second points): its
+    weight over `total`, the weights of the project's tasks that count in its progress (Project.progress: every task
+    not archived on its own, main tasks and subtasks alike). Shown, never saved. None when nothing counts."""
+    if not total:
+        return None
+    return (Decimal(weight * 100) / Decimal(total)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+
 class TaskQuerySet(models.QuerySet):
     def not_archived(self):
         """Release 1.6: the tasks that aren't archived, of projects that aren't archived (the lists of work across
@@ -440,6 +450,13 @@ class TaskQuerySet(models.QuerySet):
         return self.annotate(is_late=Case(When(late_tasks(), then=Value(True)), default=Value(False),
                                           output_field=BooleanField()))
 
+    def with_share(self):
+        """Release 1.6: adds project_weight to each task, the weights of its project's tasks that count in the
+        progress (weight_share()), in the same query, for the lists that show Task.share."""
+        counted = (Task.objects.filter(project=OuterRef("project"), archived_at__isnull=True).order_by()
+                   .values("project").annotate(total=Sum("weight")).values("total")[:1])
+        return self.annotate(project_weight=Coalesce(Subquery(counted), 0, output_field=models.IntegerField()))
+
     def visible_to(self, user):
         """The tasks of the projects this person can see (see ProjectQuerySet.visible_to)."""
         if user.is_authenticated and user.sees_everything:
@@ -452,7 +469,7 @@ class Task(models.Model):
         TODO = "todo", gettext_lazy("To do")
         IN_PROGRESS = "in_progress", gettext_lazy("In progress")
         BLOCKED = "blocked", gettext_lazy("Blocked")
-        # Release 1.6: finished by its person, waiting for a manager's approval (projects that ask for it). Still
+        # Release 1.6: finished by its person, waiting for a manager's approval (in every project). Still
         # an open task everywhere (not done, counted in no progress, late when its due date is past).
         AWAITING = "awaiting_approval", gettext_lazy("Awaiting approval")
         DONE = "done", gettext_lazy("Done")
@@ -606,6 +623,20 @@ class Task(models.Model):
         if (self.status != self.Status.AWAITING and not self.project.is_archived) or self.pk is None:
             return True
         return Task.objects.filter(pk=self.pk).late().exists()
+
+    @property
+    def share(self):
+        """Release 1.6: this task's share of its project's weight, in % (weight_share()); None for a task archived on
+        its own, which counts in no progress. Lists get the project's total from with_share() in their own query;
+        otherwise it is added up here."""
+        if self.archived_at is not None:
+            return None
+        if "project_weight" in self.__dict__:
+            total = self.project_weight
+        else:
+            total = Task.objects.filter(project_id=self.project_id, archived_at__isnull=True).aggregate(
+                total=Coalesce(Sum("weight"), 0))["total"]
+        return weight_share(self.weight, total)
 
     @property
     def waiting_for(self):

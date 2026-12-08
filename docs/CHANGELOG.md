@@ -56,6 +56,11 @@
   everywhere (the hand pointer, a light green row, an arrow).
 - **Project form.** The budget is now beside the type; the external partner (only for an external project) comes
   below them.
+- **Each task's share of its project.** The app now shows how much of its project a task weighs, in %: its weight
+  over the weights of the project's tasks (main tasks and subtasks; archived tasks don't count). It is on the task's
+  page under the weight, in the task lists of the project's page and of a task's page (a new "Weight" column), beside
+  the weight in the task form (it follows the weight you choose), and in the task export (a new "Share of the project
+  (%)" column). It is worked out, never typed: the weights stay Small (1), Medium (2), Large (3) and Very large (5).
 
 ### What MTNIMA needs to know
 

@@ -72,6 +72,7 @@ def ordered_tasks(project):
         project.tasks.filter(archived_at__isnull=True)  # (release 1.6: not the archived tasks)
         .select_related("assignee", "parent")
         .with_lateness()  # "Late" (release 1.6: models.late_tasks), in the same query
+        .with_share()  # release 1.6: each one's share of the project's weight (Task.share), in the same query
         .prefetch_related("depends_on")
         .order_by("due_date", "id")
     )
@@ -116,7 +117,7 @@ def project_tasks_excel(request, pk):
     sheet = add_table_sheet(
         workbook, _("Tasks"),
         [_("Task"), _("Main task"), _("Status"), _("Priority"), _("Assigned to"), _("Start date"), _("Due date"),
-         _("Done on"), _("Milestone"), _("Waits for"), _("Late"), _("Weight")],
+         _("Done on"), _("Milestone"), _("Waits for"), _("Late"), _("Weight"), _("Share of the project (%)")],
         [[
             task.title,
             task.parent.title if task.parent else "",
@@ -130,8 +131,9 @@ def project_tasks_excel(request, pk):
             ", ".join(other.title for other in task.depends_on.all()),
             _("Yes") if task.is_overdue else "",
             task.weight,  # release 1.4: a number, so it can be added up in Excel
+            "" if task.share is None else float(task.share),  # release 1.6: a number too (12.5 for 12.5%)
         ] for task in tasks],
-        widths=[40, 28, 13, 11, 20, 13, 13, 13, 10, 35, 7, 8],
+        widths=[40, 28, 13, 11, 20, 13, 13, 13, 10, 35, 7, 8, 14],
     )
     link_first_column(sheet, request, tasks)
 

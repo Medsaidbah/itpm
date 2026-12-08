@@ -1,12 +1,16 @@
+import json
+
 from django import forms
-from django.db.models import Q
+from django.db.models import Q, Sum
+from django.db.models.functions import Coalesce
+from django.template.defaultfilters import floatformat
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from accounts.models import User, people_who_can_work
 
 from .blocking import BlockingReasonForm
-from .models import Attachment, Comment, Project, Task, Ticket
+from .models import Attachment, Comment, Project, Task, Ticket, weight_share
 
 # The largest file people can upload, in megabytes
 MAX_UPLOAD_MB = 10
@@ -214,6 +218,26 @@ class TaskForm(BootstrapFormMixin, BlockingReasonForm):
             lambda task: f"{task.parent} › {task}" if task.parent_id else str(task)
         )
         self.set_assignee_choices(project, user)
+        self.set_share_preview(project)
+
+    def set_share_preview(self, project):
+        """Release 1.6: the preview next to the weight, the task's share of the project's weight (weight_share()) with
+        the weight chosen now. The page swaps it when another weight is chosen (data-shares: the text for each
+        weight, the project's other tasks as they are)."""
+        others = project.tasks.filter(archived_at__isnull=True)
+        if self.instance.pk:
+            others = others.exclude(pk=self.instance.pk)
+        total = others.aggregate(total=Coalesce(Sum("weight"), 0))["total"]
+        texts = {}
+        for value in Task.Weight.values:
+            share = floatformat(weight_share(value, total + value), -1)  # like the pages: 12.5, 25 (12,5 in French)
+            texts[value] = gettext("%(share)s%% of the project") % {"share": share}
+        self.fields["weight"].widget.attrs["data-shares"] = json.dumps(texts)
+        try:
+            chosen = int(self["weight"].value())
+        except (TypeError, ValueError):  # left out by a form opened before release 1.4: the task keeps its weight
+            chosen = self.instance.weight
+        self.share_preview = texts.get(chosen) or texts[Task.Weight.SMALL]
 
     def clean_weight(self):
         return self.cleaned_data.get("weight") or self.instance.weight or Task.Weight.SMALL

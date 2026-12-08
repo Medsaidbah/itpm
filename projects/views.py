@@ -235,12 +235,14 @@ def project_detail(request, pk):
         project.tasks.filter(parent__isnull=True, archived_at__isnull=True)  # (release 1.6: not the archived ones)
         .select_related("assignee")
         .with_lateness()  # the late ones in red (release 1.6: models.late_tasks), in the same query
+        .with_share()  # release 1.6: each one's share of the project's weight (Task.share), in the same query
         .order_by("due_date", "id")
         .prefetch_related(
             "depends_on",
             Prefetch(
                 "subtasks",
                 queryset=Task.objects.filter(archived_at__isnull=True).select_related("assignee").with_lateness()
+                .with_share()
                 .prefetch_related("depends_on")
                 .order_by("due_date", "id"),
             ),
@@ -510,8 +512,9 @@ def status_buttons(task, user):
 @login_required
 def task_detail(request, pk):
     """One task: its details, status buttons, subtasks, dependencies, comments and files."""
-    task = get_object_or_404(visible_tasks(request).select_related("project", "parent", "assignee").with_lateness(),
-                             pk=pk)
+    # (release 1.6: with its share of the project's weight, Task.share, in the same query)
+    task = get_object_or_404(visible_tasks(request).select_related("project", "parent", "assignee").with_lateness()
+                             .with_share(), pk=pk)
 
     # "task__project" comes along so can_delete() needs no extra database queries
     comments = list(task.comments.select_related("author", "task__project"))
@@ -527,12 +530,12 @@ def task_detail(request, pk):
         "task": task,
         # Release 1.6: an archived subtask is only listed on an archived main task's page
         "subtasks": (task.subtasks if task.archived_at else task.subtasks.filter(archived_at__isnull=True))
-        .select_related("assignee").with_lateness()
+        .select_related("assignee").with_lateness().with_share()
         .prefetch_related("depends_on")
         .order_by("due_date", "id"),
         "depends_on": task.depends_on.select_related("assignee"),
         "needed_by": task.blocking.select_related("assignee"),
-        # Release 1.6: the buttons follow the project's approval option, and when approval was asked
+        # Release 1.6: the buttons follow who approves (approval in every project), and when approval was asked
         "status_buttons": status_buttons(task, request.user),
         "awaiting_since": awaiting_since(task) if task.status == Task.Status.AWAITING else None,
         "can_approve": task.project.can_approve(request.user),

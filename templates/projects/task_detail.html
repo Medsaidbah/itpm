@@ -84,7 +84,12 @@
           {# Release 1.4: seen by everyone who sees the task #}
           <div class="datagrid-item" id="weight">
             <div class="datagrid-title">{% translate "Weight" %}</div>
-            <div class="datagrid-content">{{ task.get_weight_display }}</div>
+            <div class="datagrid-content">{{ task.get_weight_display }}
+              {# Release 1.6: its share of the project's weight (Task.share); none when archived (it counts in no progress) #}
+              {% with share=task.share %}{% if share is not None %}
+              <div class="small text-secondary" id="share">{% blocktranslate with share=share|floatformat:"-1" %}{{ share }}% of the project{% endblocktranslate %}</div>
+              {% endif %}{% endwith %}
+            </div>
           </div>
           {% if task.completed_at %}
           <div class="datagrid-item">
@@ -233,6 +238,7 @@
           <th>{% translate "Status" %}</th>
           <th class="d-none d-sm-table-cell">{% translate "Assigned to" %}</th>
           <th>{% translate "Due date" %}</th>
+          <th>{% translate "Weight" %}</th>
         </tr>
       </thead>
       <tbody>

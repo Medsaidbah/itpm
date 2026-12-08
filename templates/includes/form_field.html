@@ -25,7 +25,12 @@
   {% else %}
   {# "required" adds a red star after the label #}
   <label class="form-label{% if field.field.required %} required{% endif %}" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {% if addon %}
+  {# Release 1.6: a text beside the input (addon, its id addon_id), read again when it changes #}
+  <div class="input-group">{{ field }}<span class="input-group-text" id="{{ addon_id }}" aria-live="polite">{{ addon }}</span></div>
+  {% else %}
   {{ field }}
+  {% endif %}
   {% endif %}
 
   {# The ids let screen readers read the hint and errors along with the field #}

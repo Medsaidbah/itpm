@@ -399,9 +399,17 @@ not released yet. None of them needs a database change. Built in this order, one
    takes no card from them), the board always has the "Awaiting approval" column and the printed report its line.
    A new task can't start as "Awaiting approval", so the new task form no longer offers it. The project's page,
    its form and the admin panel no longer show the option.
-5. **Weight as a share of the project** (To do). Shown, not typed: each task's share of its project's weight, in %,
+5. **Weight as a share of the project** (**Done**). Shown, not typed: each task's share of its project's weight, in %,
    worked out from its weight (Small, Medium, Large, Very large stay the choices) and its project's other tasks, on the
    task page, the project's task list, the task form (a preview next to the weight) and the task export.
+   As built: no database change; one rule (`weight_share` and `Task.share` in `projects/models.py`): the weight over
+   the weights of the project's tasks that count in its progress (not archived on their own, main tasks and subtasks
+   alike), in % with one decimal when needed (25%, 12.5%), a half rounded up. A task archived on its own counts in
+   no progress, so it has no share. The task page shows it under the weight. The task lists of the project's page
+   and of the task page (its subtasks) have a "Weight" column with the share (the weight itself on hover). The task
+   form shows it beside the weight, for the weight chosen: the page swaps it when another weight is chosen, the
+   project's other tasks as they are (a new task counts itself). The task export adds "Share of the project (%)",
+   a number (12.5), after the weight. The lists read it in their own query.
 6. **The national graphic charter** (To do). The design follows the charter of May 2020 (`professionel-design/`, not in
    Git): its colours, the Louguiya fonts (Louguiya FR for French and English; Louguiya Arabic for the header, titles
    and buttons, Noto Sans Arabic kept for Arabic body text and tables; digits stay 0-9), the green band between red

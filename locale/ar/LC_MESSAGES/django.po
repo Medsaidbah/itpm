@@ -4486,3 +4486,12 @@ msgstr "يوافق مدير المشروع على هذه المهمة قبل إ�
 #: templates/projects/project_board.html
 msgid "A manager approves a task before it is done: drop it in “Awaiting approval”. A manager drops it in Done to approve it, and sends it back from the task's page."
 msgstr "يوافق مدير على المهمة قبل إنجازها: ضعها في «بانتظار الموافقة». ويضعها المدير في منجزة للموافقة عليها، ويعيدها من صفحة المهمة."
+
+#: projects/forms.py templates/projects/task_detail.html
+#, python-format
+msgid "%(share)s%% of the project"
+msgstr "%(share)s%% من المشروع"
+
+#: projects/reports.py
+msgid "Share of the project (%)"
+msgstr "الحصة من المشروع (%)"

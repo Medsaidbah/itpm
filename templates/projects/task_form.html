@@ -40,9 +40,10 @@
           <div class="col-md-6">{% include "includes/form_field.html" with field=form.due_date %}</div>
         </div>
         {% include "includes/form_field.html" with field=form.parent %}
-        {# Release 1.4: how much the task counts in the project's progress #}
+        {# Release 1.4: how much the task counts in the project's progress. Release 1.6: beside it, its share of the #}
+        {# project's weight with the weight chosen (TaskForm.set_share_preview; the script below follows the choice) #}
         <div class="row">
-          <div class="col-md-4">{% include "includes/form_field.html" with field=form.weight %}</div>
+          <div class="col-md-6">{% include "includes/form_field.html" with field=form.weight addon=form.share_preview addon_id="weight-share" %}</div>
         </div>
         {% include "includes/form_field.html" with field=form.is_milestone %}
         {% include "includes/form_field.html" with field=form.depends_on %}
@@ -66,6 +67,17 @@
     }
     status.addEventListener("change", update);
     update();
+  })();
+  // Release 1.6: the share of the project's weight beside the weight follows the weight chosen
+  (function () {
+    var weight = document.getElementById("{{ form.weight.id_for_label }}");
+    var share = document.getElementById("weight-share");
+    var texts = JSON.parse(weight.dataset.shares);
+    function update() {
+      share.textContent = texts[weight.value] || share.textContent;
+    }
+    weight.addEventListener("change", update);
+    update();  // a weight the browser kept from before (back button)
   })();
 </script>
 {% endblock %}

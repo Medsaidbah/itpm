@@ -15,4 +15,6 @@
     {% if task.assignee %}<span class="d-inline-flex align-items-center gap-2">{% avatar task.assignee "xs" %}{% person_link task.assignee %}</span>{% else %}<span class="text-secondary">{% translate "Unassigned" %}</span>{% endif %}
   </td>
   <td {% if task.is_overdue %}class="text-danger"{% endif %}>{{ task.due_date|date:_("d M Y")|default:_("No date") }}</td>
+  {# Release 1.6: its share of the project's weight (Task.share), its weight on hover; none when it is archived #}
+  <td class="text-nowrap" title="{{ task.get_weight_display }}">{% if task.share is not None %}{{ task.share|floatformat:"-1" }}%{% endif %}</td>
 </tr>
