@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% load i18n %}
 
+{# The app's name above the card already names the directorate: not repeated in the band #}
+{% block band_directorate %}{% endblock %}
+
 {% block title %}{% translate "Log in" %} · {% translate "Mchariee" %}{% endblock %}
 
 {# The login page: the charter's band on top (from base.html), then the app's name and the card in the middle #}

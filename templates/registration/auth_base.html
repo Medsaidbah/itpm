@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% load i18n %}
 
+{# The app's name above the card already names the directorate: not repeated in the band #}
+{% block band_directorate %}{% endblock %}
+
 {# The pages around the login, laid out like the login page: the band on top, the app's name and a card below #}
 
 {% block body_layout %}

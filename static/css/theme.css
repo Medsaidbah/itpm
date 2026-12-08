@@ -90,11 +90,9 @@ h1, h2, h3, h4, .page-title, .card-title { color: var(--rim-green-900); }
 @media (max-width: 1399.98px) { .rim-directorate { display: none; } }  /* (the footer and the login page name it too) */
 @media (max-width: 575.98px) { .rim-emblem { width: 48px; height: 48px; } .rim-ministry { font-size: 1rem; } }
 
-/* ---------- The menu: white, the three colours as a thin line underneath ---------- */
-.app-navbar { background: #ffffff; padding-block: 0; --tblr-navbar-border-color: transparent; position: relative;
-  margin-block-end: 6px; }
-.app-navbar::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: -6px; height: 6px;
-  background: linear-gradient(to bottom, var(--rim-red) 0 2px, var(--rim-green) 2px 4px, var(--rim-gold) 4px 6px); }
+/* ---------- The menu: white, one thin line of the charter's green underneath ---------- */
+.app-navbar { background: #ffffff; padding-block: 0; --tblr-navbar-border-color: transparent;
+  border-bottom: 2px solid var(--rim-green); }
 .app-navbar .navbar-nav { flex-wrap: wrap; }
 .app-navbar .navbar-brand { color: var(--rim-green-700); font-weight: 700; font-size: 1.35rem; }
 .app-navbar .navbar-brand:hover { color: var(--rim-green-900); }
@@ -121,6 +119,8 @@ h1, h2, h3, h4, .page-title, .card-title { color: var(--rim-green-900); }
 .btn { font-weight: 700; }
 .btn-primary { --tblr-btn-bg: var(--rim-green-700); --tblr-btn-border-color: var(--rim-green-700); --tblr-btn-hover-bg: var(--rim-green-800);
   --tblr-btn-hover-border-color: var(--rim-green-800); --tblr-btn-active-bg: var(--rim-green-900); --tblr-btn-color: #ffffff; --tblr-btn-hover-color: #ffffff; }
+/* A task's current status: a solid button with a check mark, not faded like other buttons that can't be clicked */
+.btn.status-current:disabled { opacity: 1; }
 .list-group-item-action:hover { background: #F1F8F4; }
 :focus-visible { outline: 3px solid var(--rim-gold); outline-offset: 2px; }
 .alert-warning { --tblr-alert-bg: #FFF7CC; }
@@ -143,8 +143,11 @@ h1, h2, h3, h4, .page-title, .card-title { color: var(--rim-green-900); }
 .file-thumb { display: block; width: 3rem; height: 3rem; object-fit: cover; border: 1px solid var(--tblr-border-color);
   border-radius: var(--tblr-border-radius); background: var(--tblr-bg-surface-secondary); }
 
-/* ---------- On paper: the band stays (in its colours), the menu and buttons go ---------- */
+/* ---------- On paper: the band stays, white with green writing between its two red lines (no block of ink, and
+   readable from a black-and-white printer); the menu and buttons go ---------- */
 @media print {
+  .rim-band { background: #ffffff; color: var(--rim-green-900); text-shadow: none; }
+  .rim-state-block { border-block-end-color: var(--rim-green); }
   .rim-emblem { width: 48px; height: 48px; }
   .rim-directorate { display: block; }
   .app-footer { display: none; }

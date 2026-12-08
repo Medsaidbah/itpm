@@ -9,6 +9,7 @@ from django.conf import settings
 from django.test import Client, TestCase
 
 from accounts.models import User
+from projects.models import PRIORITY_COLORS, Project
 
 from .base import TeamTestCase
 
@@ -65,11 +66,12 @@ class BandTests(TeamTestCase):
         html = self.client.get(f"/projects/{self.project.pk}/").content.decode()
         self.assertIn('<div class="rim-band">', html)
         css = (STATIC / "css" / "theme.css").read_text(encoding="utf-8")
-        self.assertIn("print-color-adjust: exact", css)  # in its colours
+        self.assertIn("print-color-adjust: exact", css)  # its red lines are printed
         start = css.index("@media print {")
         print_rules = css[start:css.index("\n}\n", start)]
         self.assertIn(".rim-directorate { display: block; }", print_rules)  # its directorate too, whatever the width
-        self.assertNotIn("rim-band", print_rules)  # nothing hides the band on paper
+        self.assertNotIn("d-print-none", band_of(html))  # nothing hides the band on paper
+        self.assertNotIn(".rim-band { display", print_rules)
 
 
 class ThemeTests(TestCase):
@@ -141,3 +143,47 @@ class AppNameTests(TeamTestCase):
                 self.assertIn(f'navbar-brand pe-0 pe-md-3">{name}</a>', html)
                 self.assertIn(f"· {name}</title>", html)
                 self.assertNotIn("IT Projects", html)  # no language shows the old English name
+
+
+class RefinementTests(TeamTestCase):
+    """The refinements after the review of the built design (2026-12-08)."""
+
+    def setUp(self):
+        self.css = (STATIC / "css" / "theme.css").read_text(encoding="utf-8")
+
+    def test_the_current_status_is_a_solid_button_with_a_check_mark(self):
+        self.login(self.sara)
+        html = self.client.get(f"/tasks/{self.task.pk}/").content.decode()
+        self.assertIn('<button type="submit" class="btn btn-primary status-current" disabled aria-current="true">'
+                      '<i class="ti ti-check me-2"></i>To do</button>', html)  # still not a button to click
+        self.assertIn(".btn.status-current:disabled { opacity: 1; }", self.css)
+
+    def test_on_paper_the_band_is_white_with_green_writing(self):
+        start = self.css.index("@media print {")
+        print_rules = self.css[start:self.css.index("\n}\n", start)]
+        self.assertIn(".rim-band { background: #ffffff; color: var(--rim-green-900); text-shadow: none; }", print_rules)
+        self.assertIn("display: none", print_rules)  # only the footer is hidden
+        self.assertNotIn(".rim-band { display", print_rules)
+
+    def test_one_green_line_under_the_menu(self):
+        self.assertIn("border-bottom: 2px solid var(--rim-green);", self.css)
+        self.assertNotIn("app-navbar::after", self.css)  # the red, green and gold line is gone
+        self.assertNotIn("linear-gradient", self.css)
+
+    def test_the_login_pages_name_the_directorate_once(self):
+        for url in ("/login/", "/password-reset/"):
+            with self.subTest(url=url):
+                html = Client().get(url).content.decode()
+                self.assertNotIn("rim-directorate", band_of(html))
+                self.assertEqual(html.count("Directorate of Development and Interoperability"), 1)  # above the card
+        self.login(self.omar)
+        self.assertIn('<div class="rim-directorate">', band_of(self.client.get("/").content.decode()))
+
+    def test_only_high_and_critical_priorities_are_coloured(self):
+        self.assertEqual(PRIORITY_COLORS, {"low": "secondary", "medium": "secondary", "high": "orange",
+                                           "critical": "red"})
+        Project.objects.filter(pk=self.project.pk).update(priority="medium")
+        self.login(self.omar)
+        html = self.client.get("/projects/?status=all").content.decode()
+        self.assertIn('<span class="badge bg-secondary-lt">Medium</span>', html)
+        self.assertNotIn("bg-cyan", html)

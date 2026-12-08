@@ -129,7 +129,7 @@
           {% csrf_token %}
           {% for value, label, kind in status_buttons %}
           {% if kind == "current" %}
-          <button type="submit" class="btn btn-primary" disabled>{{ label }}</button>
+          <button type="submit" class="btn btn-primary status-current" disabled aria-current="true"><i class="ti ti-check me-2"></i>{{ label }}</button>
           {% elif kind == "blocked" %}
           {# Blocking needs a reason: this button opens the dialog below, which sends the status and the reason #}
           <button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#block-dialog">{{ label }}</button>

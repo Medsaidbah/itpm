@@ -428,6 +428,11 @@ not released yet. None of them needs a database change. Built in this order, one
    paper. The menu below it is white with a thin red, green and gold line. The login page and the pages around it:
    the band, then the app's name, its tagline and the directorate above a centred card (today's green side panel is
    gone; the form is unchanged). `logo.png` and the unused placeholders `logo.svg` and `favicon.svg` are removed.
+   Refined after a review of the built pages (agreed on 2026-12-08): the task's current status is a solid button
+   with a check mark (it was faded, hard to read); on paper the band is white with green writing between its red
+   lines (no block of ink); one thin green line under the menu replaces the red, green and gold line; the login
+   page and the pages around it name the directorate once, above the card (not in the band); only high (orange)
+   and critical (red) priorities are coloured, low and medium are grey (`PRIORITY_COLORS`).
 
 ## Decided later
 

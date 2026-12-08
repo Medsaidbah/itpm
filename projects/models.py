@@ -31,7 +31,8 @@ class Priority(models.TextChoices):
 
 
 # Badge colors shown on the pages (these are Tabler color names)
-PRIORITY_COLORS = {"low": "secondary", "medium": "cyan", "high": "orange", "critical": "red"}
+# Only the priorities that need attention are coloured: low and medium (the most common) stay grey
+PRIORITY_COLORS = {"low": "secondary", "medium": "secondary", "high": "orange", "critical": "red"}
 
 
 class ProjectQuerySet(models.QuerySet):
