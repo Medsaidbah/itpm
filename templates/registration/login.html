@@ -1,27 +1,20 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n %}
 
 {% block title %}{% translate "Log in" %} · {% translate "Mchariee" %}{% endblock %}
 
-{# The login page has its own full-width layout: no ministry bar on top (the green panel is the identity) #}
-{% block gov_bar %}{% endblock %}
+{# The login page: the charter's band on top (from base.html), then the app's name and the card in the middle #}
 
 {% block body_layout %}
 <div class="auth-shell">
-  <aside class="auth-brand">
-    <img src="{% static 'img/logo.png' %}" alt="">
-    <div>
-      <div class="ministry">{% translate "Ministry of Digital Transformation and Administrative Modernization" %}</div>
-      <div class="directorate">{% translate "Directorate of Development and Interoperability" %}</div>
-    </div>
-    <div>
-      <div class="app-name">{% translate "Mchariee" %}</div>
-      <div class="app-tagline">{% translate "IT department project management" %}</div>
-    </div>
-  </aside>
-
-  <main class="auth-main">
+  <main>
   <div class="auth-card">
+  {# The app's name above the card; the band above it names the State and the ministry #}
+  <div class="auth-app">
+    <div class="app-name">{% translate "Mchariee" %}</div>
+    <div class="app-tagline">{% translate "IT department project management" %}</div>
+    <div class="app-directorate">{% translate "Directorate of Development and Interoperability" %}</div>
+  </div>
   {# Short messages, for example after logging out #}
   {% for message in messages %}
   <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>

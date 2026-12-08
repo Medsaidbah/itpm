@@ -37,16 +37,22 @@
 <body>
   <div class="page">
 
-    {# The ministry bar: the name of the institution. It is also printed at the top of paper reports. #}
+    {% comment %}The header band of the national graphic charter (release 1.6): the State's emblem, the State's name and
+    motto, the ministry's name; the directorate's name at the other end (wide screens and paper). It is on every page,
+    the login page included, and it is printed at the top of paper reports.{% endcomment %}
     {% block gov_bar %}
-    <div class="gov-bar">
+    <div class="rim-band">
       <div class="container-xl">
-        {# The national emblem (static/img/logo.png, see the README in static/img/) #}
-        <img src="{% static 'img/logo.png' %}" alt="">
-        <div class="gov-names">
-          <div class="ministry">{% translate "Ministry of Digital Transformation and Administrative Modernization" %}</div>
-          <div class="directorate">{% translate "Directorate of Development and Interoperability" %}</div>
+        {# The State's emblem, converted from the charter's own file (see the README in static/img/) #}
+        <img class="rim-emblem" src="{% static 'img/emblem.svg' %}" alt="">
+        <div class="rim-names">
+          <div class="rim-state-block">
+            <div class="rim-state">{% translate "Islamic Republic of Mauritania" %}</div>
+            <div class="rim-motto">{% translate "Honour - Fraternity - Justice" %}</div>
+          </div>
+          <div class="rim-ministry">{% translate "Ministry of Digital Transformation and Administrative Modernization" %}</div>
         </div>
+        <div class="rim-directorate">{% translate "Directorate of Development and Interoperability" %}</div>
       </div>
     </div>
     {% endblock %}

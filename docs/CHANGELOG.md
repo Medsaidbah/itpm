@@ -61,6 +61,14 @@
   page under the weight, in the task lists of the project's page and of a task's page (a new "Weight" column), beside
   the weight in the task form (it follows the weight you choose), and in the task export (a new "Share of the project
   (%)" column). It is worked out, never typed: the weights stay Small (1), Medium (2), Large (3) and Very large (5).
+- **The look of the national graphic charter.** Every page now opens with the charter's header band: the State's
+  emblem, "Islamic Republic of Mauritania" with the motto "Honour - Fraternity - Justice", and the ministry's name,
+  on the charter's green between two thin red lines (mirrored in Arabic; the directorate's name at its end on wide
+  screens). The menu below it is white with a thin red, green and gold line. Colours and fonts are the charter's:
+  Louguiya for titles, buttons and the band, and for French and English text; Arabic text and tables stay in Noto
+  Sans Arabic. Buttons and links use a deeper shade of the green, easier to read. The login page shows the band,
+  then the app's name and the directorate above the sign-in card. Paper reports print the band at the top. Nothing
+  else changes: same pages, menus, buttons and words.
 
 ### What MTNIMA needs to know
 

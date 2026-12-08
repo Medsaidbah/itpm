@@ -410,13 +410,24 @@ not released yet. None of them needs a database change. Built in this order, one
    form shows it beside the weight, for the weight chosen: the page swaps it when another weight is chosen, the
    project's other tasks as they are (a new task counts itself). The task export adds "Share of the project (%)",
    a number (12.5), after the weight. The lists read it in their own query.
-6. **The national graphic charter** (To do). The design follows the charter of May 2020 (`professionel-design/`, not in
+6. **The national graphic charter** (**Done**). The design follows the charter of May 2020 (`professionel-design/`, not in
    Git): its colours, the Louguiya fonts (Louguiya FR for French and English; Louguiya Arabic for the header, titles
    and buttons, Noto Sans Arabic kept for Arabic body text and tables; digits stay 0-9), the green band between red
    lines with the emblem, the State's name and motto. Louguiya Bold writes the State's name in Arabic (the charter's
    "Mauritanie" font isn't available). The emblem is converted from the charter's own file. The mock-ups are refreshed
    to today's app, with the login page, for the owner's approval before the build. The owner confirmed on
    2026-12-08 that the app may include the Louguiya font files.
+   As built: the owner approved the mock-ups and their six defaults on 2026-12-08. No database change; only the look.
+   `static/css/theme.css` is the charter's theme: the charter's green #00A95C for the band, its red #D01C1F and gold
+   #FFD700; buttons and links in a deeper green (#007A43) so small white text stays readable. Fonts in
+   `static/vendor/fonts/` (Louguiya FR, Louguiya Arabic enlarged 18% to match, Noto Sans Arabic; Inter removed). The
+   band (`templates/base.html`) replaces the ministry bar on every page, the login page and the pages around it
+   included: the emblem (`static/img/emblem.svg`, converted from `logo_rim.ai`, its unpainted palm and millet in
+   gold as in the charter's picture), the State's name and motto (translated: in French and Arabic as the charter
+   writes them), the ministry's name; the directorate's name at its end on screens 1400 px wide and more, and on
+   paper. The menu below it is white with a thin red, green and gold line. The login page and the pages around it:
+   the band, then the app's name, its tagline and the directorate above a centred card (today's green side panel is
+   gone; the form is unchanged). `logo.png` and the unused placeholders `logo.svg` and `favicon.svg` are removed.
 
 ## Decided later
 
