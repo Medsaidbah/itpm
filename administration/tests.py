@@ -604,7 +604,8 @@ class LockedLoginTests(TeamTestCase):
 
 
 class DeleteProjectTests(MediaFolderMixin, TeamTestCase):
-    """Release 1.6: only an archived project is deleted, by an admin (projects/archive.py)."""
+    """Release 1.6: only an archived project is deleted, by an admin (projects/archive.py). A project nothing was
+    added to yet is deleted too (the owner's second points, projects/tests/test_delete.py)."""
 
     def setUp(self):
         super().setUp()
@@ -629,6 +630,7 @@ class DeleteProjectTests(MediaFolderMixin, TeamTestCase):
 
     def test_only_an_archived_project(self):
         active = Project.objects.create(name="Active", manager=self.omar)
+        Task.objects.create(project=active, title="Work")  # not empty
         self.login(self.amina)
         for send in (self.client.get, self.client.post):
             self.assertEqual(send(f"/projects/{active.pk}/delete/", {"name": "Active"}).status_code, 403)

@@ -4273,3 +4273,32 @@ msgstr "Changer le statut de cette tâche en « %(status)s » ?"
 #, python-format
 msgid "Change the project's status to “%(status)s”?"
 msgstr "Changer le statut du projet en « %(status)s » ?"
+
+#: projects/archive.py
+msgid "Only admins can delete an archived item."
+msgstr "Seuls les administrateurs peuvent supprimer un élément archivé."
+
+#: projects/archive.py
+msgid "Only admins and the project's manager can delete this project."
+msgstr "Seuls les administrateurs et le chef de projet peuvent supprimer ce projet."
+
+#: projects/archive.py
+msgid "This project already has tasks or people in its team, so it can only be archived."
+msgstr "Ce projet a déjà des tâches ou des personnes dans son équipe : il ne peut qu'être archivé."
+
+#: projects/archive.py
+msgid "Only admins, the project's manager and its co-managers can delete this task."
+msgstr "Seuls les administrateurs, le chef de projet et ses co-chefs de projet peuvent supprimer cette tâche."
+
+#: projects/archive.py
+msgid "Something was already added to this task (a comment, a file, a subtask, a link, a block or a status change), so it can only be archived."
+msgstr "Quelque chose a déjà été ajouté à cette tâche (un commentaire, un fichier, une sous-tâche, un lien, un blocage ou un changement de statut) : elle ne peut qu'être archivée."
+
+#: templates/projects/task_confirm_delete.html
+msgid "Nothing was added to this task yet, so it can be deleted instead of archived. It is deleted for good: this can't be undone."
+msgstr "Rien n'a encore été ajouté à cette tâche : elle peut donc être supprimée au lieu d'être archivée. Elle est supprimée définitivement : c'est irréversible."
+
+#: templates/projects/project_confirm_delete.html
+#, python-format
+msgid "Nothing was added to the project <strong>%(name)s</strong> yet (no task, and nobody in its team besides its manager), so it can be deleted instead of archived."
+msgstr "Rien n'a encore été ajouté au projet <strong>%(name)s</strong> (aucune tâche, et personne dans son équipe en dehors de son chef de projet) : il peut donc être supprimé au lieu d'être archivé."

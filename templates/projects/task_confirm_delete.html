@@ -17,7 +17,12 @@
         <p class="text-danger">{% blocktranslate count counter=count %}Its {{ counter }} subtask will be deleted too.{% plural %}Its {{ counter }} subtasks will be deleted too.{% endblocktranslate %}</p>
         {% endif %}
         {% endwith %}
+        {% if task.is_archived %}
         <p class="text-secondary mb-0">{% translate "This archived task is deleted for good: its comments and files go with it, and this can't be undone. To keep it, restore it or leave it archived." %}</p>
+        {% else %}
+        {# The owner's second points (2026-12-08): a task nothing was added to yet (projects/archive.py) #}
+        <p class="text-secondary mb-0" id="empty-task">{% translate "Nothing was added to this task yet, so it can be deleted instead of archived. It is deleted for good: this can't be undone." %}</p>
+        {% endif %}
       </div>
       <div class="card-footer d-flex justify-content-end gap-2">
         <a href="{{ task.get_absolute_url }}" class="btn">{% translate "Cancel" %}</a>

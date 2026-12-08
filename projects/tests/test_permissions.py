@@ -507,7 +507,9 @@ class TaskRightsTests(TeamTestCase):
         self.task.refresh_from_db()
         self.assertEqual(self.task.title, "Install it")
 
-        # Release 1.6: the manager archives a task; only an admin deletes it, once archived
+        # Release 1.6: the manager archives a task; only an admin deletes it, once archived. (The owner's second
+        # points: a task nothing was added to is deleted by its managers, so this one was started first.)
+        Task.objects.filter(pk=self.task.pk).update(status="in_progress")
         self.assertEqual(self.client.post(f"/tasks/{self.task.pk}/delete/").status_code, 403)
         self.client.post(f"/tasks/{self.task.pk}/archive/")
         self.assertEqual(self.client.post(f"/tasks/{self.task.pk}/delete/").status_code, 403)

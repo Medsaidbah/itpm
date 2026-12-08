@@ -18,21 +18,24 @@ archived, or a task of an archived project, can't be restored on its own. Tasks 
 stop waiting for it, silently (Task.waiting_for).
 
 Deleting (the owner's rule): only admins, and only an archived item (a task of an archived project counts), after a
-confirmation; archiving is the normal way to remove something. delete_project() and delete_task() below are the only
-code that deletes a project or a task, and a guard (pre_delete, at the bottom) refuses deleting a project or task
-that isn't archived, whatever the path (the admin panel's delete and bulk delete included).
+confirmation; archiving is the normal way to remove something. The owner's second points (2026-12-08): an item nothing
+was added to yet (empty_tasks, empty_projects) is deleted without being archived, by the people who may archive it,
+with no time limit. delete_project() and delete_task() below are the only code that deletes a project or a task, and a
+guard (pre_delete, at the bottom) refuses deleting a project or task that is neither archived nor empty, whatever the
+path (the admin panel's delete and bulk delete included).
 
 Only archive_* and restore_* below write archived_at and archived_by. A guard (the signals at the bottom) refuses,
 whatever the path, any other save of an archived project, task, comment, file or team line, and any change of
 archived_at made elsewhere; projects/tests/test_status.py checks every address of the app against it."""
 
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.db.models.signals import m2m_changed, pre_delete, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from .models import Attachment, Comment, Project, ProjectMember, Task
+from .models import Attachment, Comment, Project, ProjectMember, Task, TaskBlock, Ticket
 
 
 class ArchiveRefused(Exception):
@@ -77,39 +80,103 @@ def restore_problem(task):
 
 
 def can_delete_project(project, user):
-    return user.is_admin and project.is_archived
+    return delete_problem(project, user) is None
 
 
 def can_delete_task(task, user):
-    return user.is_admin and task.is_archived
+    return delete_problem(task, user) is None
 
 
 def delete_problem(item, user):
-    """Why this person can't delete this project or task, or None."""
-    if not user.is_admin:
-        return _("Only admins can delete. Archive it instead: it can be restored.")
-    if not item.is_archived:
-        return _("Only an archived item can be deleted. Archive it first.")
+    """Why this person can't delete this project or task, or None.
+    - Archived (a task of an archived project counts): only admins delete it.
+    - Not archived (the owner's second points, 2026-12-08): only if nothing was added to it yet (is_empty), by the
+      people who may archive it: a task, admins, the manager and the co-managers; a project, admins and the main
+      manager. Anything else can only be archived."""
+    if item.is_archived:
+        return None if user.is_admin else _("Only admins can delete an archived item.")
+    if isinstance(item, Project):
+        if not can_archive_project(item, user):
+            return _("Only admins and the project's manager can delete this project.")
+        if not is_empty(item):
+            return _("This project already has tasks or people in its team, so it can only be archived.")
+        return None
+    if not can_archive_task(item, user):
+        return _("Only admins, the project's manager and its co-managers can delete this task.")
+    if not is_empty(item):
+        return _("Something was already added to this task (a comment, a file, a subtask, a link, a block or a "
+                 "status change), so it can only be archived.")
     return None
+
+
+# ---------- Empty: nothing was added yet (the owner's second points, 2026-12-08) ----------
+
+
+def empty_tasks(tasks=None):
+    """The tasks nothing was added to yet, which may be deleted instead of archived: no comment, file, subtask (archived
+    ones count) or link to another task (either way), never blocked, not made from a ticket, and To do since they were
+    made (no other status in their history). Editing a task's title, details, person, dates, priority or weight adds
+    nothing. One database query, whatever the number of tasks."""
+    tasks = Task.objects.all() if tasks is None else tasks
+    task = OuterRef("pk")
+    return tasks.filter(
+        ~Exists(Comment.objects.filter(task=task)),
+        ~Exists(Attachment.objects.filter(task=task)),
+        ~Exists(Task.objects.filter(parent=task)),
+        ~Exists(Task.depends_on.through.objects.filter(Q(from_task=task) | Q(to_task=task))),
+        ~Exists(TaskBlock.objects.filter(task=task)),
+        ~Exists(Ticket.objects.filter(task=task)),
+        ~Exists(Task.history.model.objects.filter(id=task).exclude(status=Task.Status.TODO)),
+        status=Task.Status.TODO,
+    )
+
+
+def empty_projects(projects=None):
+    """The projects nothing was added to yet, which may be deleted instead of archived: no task (archived ones count)
+    and nobody in the team besides the manager. Editing a project's details, dates, status, type or budget adds
+    nothing. One database query, whatever the number of projects."""
+    projects = Project.objects.all() if projects is None else projects
+    return projects.filter(
+        ~Exists(Task.objects.filter(project=OuterRef("pk"))),
+        ~Exists(ProjectMember.objects.filter(project=OuterRef("pk")).exclude(user=OuterRef("manager"))),
+    )
+
+
+def is_empty(item):
+    """Nothing was added to this project or task yet (empty_projects, empty_tasks), read from the database."""
+    found = empty_projects() if isinstance(item, Project) else empty_tasks()
+    return found.filter(pk=item.pk).exists()
 
 
 # ---------- Deleting ----------
 
 
+def _lock(model, pk):
+    """Locks this row until the end of the transaction: a new row that points to it (a comment, a task, a team line)
+    waits, then fails if the row was deleted."""
+    list(model.objects.select_for_update().filter(pk=pk).order_by().values_list("pk", flat=True))
+
+
 def delete_project(project, by):
-    """Its tasks, comments, files and team go with it. The history keeps a trace ("deleted the project")."""
-    problem = delete_problem(project, by)
-    if problem:
-        raise ArchiveRefused(problem)
-    project.delete()
+    """Its tasks, comments, files and team go with it. The history keeps a trace ("deleted the project"). The rule is
+    checked with the project's row locked, so nothing can be added to an empty project while it is deleted."""
+    with transaction.atomic():
+        _lock(Project, project.pk)
+        problem = delete_problem(project, by)
+        if problem:
+            raise ArchiveRefused(problem)
+        project.delete()
 
 
 def delete_task(task, by):
-    """Its subtasks, comments and files go with it."""
-    problem = delete_problem(task, by)
-    if problem:
-        raise ArchiveRefused(problem)
-    task.delete()
+    """Its subtasks, comments and files go with it (an empty task has none). Checked with the task's row locked, like
+    delete_project."""
+    with transaction.atomic():
+        _lock(Task, task.pk)
+        problem = delete_problem(task, by)
+        if problem:
+            raise ArchiveRefused(problem)
+        task.delete()
 
 
 # ---------- Archiving and restoring ----------
@@ -246,12 +313,14 @@ def guard_links(sender, instance, action, reverse, pk_set, **kwargs):
 
 @receiver(pre_delete, sender=Project, dispatch_uid="delete-guard-project")
 def guard_project_delete(sender, instance, **kwargs):
-    if not _project_archived_in_database(instance.pk):
-        raise ArchivedItemWrite(f"Project {instance.pk} isn't archived: only an archived project is deleted.")
+    """Only an archived project, or one nothing was added to yet (empty_projects), is ever deleted."""
+    if not _project_archived_in_database(instance.pk) and not empty_projects().filter(pk=instance.pk).exists():
+        raise ArchivedItemWrite(f"Project {instance.pk} is neither archived nor empty: it can't be deleted.")
 
 
 @receiver(pre_delete, sender=Task, dispatch_uid="delete-guard-task")
 def guard_task_delete(sender, instance, **kwargs):
-    """Also for the tasks deleted with their archived project or main task (they are archived with them)."""
-    if not _task_archived_in_database(instance.pk):
-        raise ArchivedItemWrite(f"Task {instance.pk} isn't archived: only an archived task is deleted.")
+    """Only an archived task (also the tasks deleted with their archived project or main task: they are archived with
+    them), or one nothing was added to yet (empty_tasks), is ever deleted."""
+    if not _task_archived_in_database(instance.pk) and not empty_tasks().filter(pk=instance.pk).exists():
+        raise ArchivedItemWrite(f"Task {instance.pk} is neither archived nor empty: it can't be deleted.")

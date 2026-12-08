@@ -27,10 +27,12 @@
   notifications and emails as the app ("unblocked", approval asked, approved, sent back).
 - **Email choices.** "A task is given to me" is now called "A task is given to me, or an approval concerns me": the
   approval emails always followed it. Nobody's choice changes.
-- **Deleting: admins only, and only archived items.** Archiving is now the normal way to remove a project or a task.
-  An admin can delete an archived project or task from its page (after the usual confirmation), from Administration >
-  Projects, or in the admin panel (also "Delete selected"); a project or task that isn't archived can't be deleted.
-  The project's manager and co-managers no longer delete tasks: they archive them.
+- **Deleting: archived items by admins, empty items by their managers.** Archiving is now the normal way to remove a
+  project or a task. An admin can delete an archived project or task from its page (after the usual confirmation),
+  from Administration > Projects, or in the admin panel (also "Delete selected"). A task or project nothing was
+  added to yet can be deleted without archiving it, from its page: a task still To do, with no comment, file,
+  subtask, link or block, not made from a ticket (by the project's manager, co-managers and admins); a project with
+  no task and nobody in its team besides its manager (by its manager and admins). Anything else is archived.
 - **Tickets for the IT team.** Everyone (except executives) can open a ticket from "Tickets" in the menu: what they
   need, details, and a file if useful (at most 10 open tickets at a time). A ticket is Open or Closed. Admins handle
   them in the "Ticket queue": they make a task of one (in the project they choose, with its file), or close it with a

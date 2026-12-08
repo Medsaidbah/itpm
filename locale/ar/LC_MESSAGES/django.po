@@ -4445,3 +4445,32 @@ msgstr "تغيير حالة هذه المهمة إلى «%(status)s»؟"
 #, python-format
 msgid "Change the project's status to “%(status)s”?"
 msgstr "تغيير حالة المشروع إلى «%(status)s»؟"
+
+#: projects/archive.py
+msgid "Only admins can delete an archived item."
+msgstr "لا يمكن حذف عنصر مؤرشف إلا للمسؤولين."
+
+#: projects/archive.py
+msgid "Only admins and the project's manager can delete this project."
+msgstr "لا يمكن حذف هذا المشروع إلا للمسؤولين ومدير المشروع."
+
+#: projects/archive.py
+msgid "This project already has tasks or people in its team, so it can only be archived."
+msgstr "لهذا المشروع مهام أو أشخاص في فريقه، لذا لا يمكن إلا أرشفته."
+
+#: projects/archive.py
+msgid "Only admins, the project's manager and its co-managers can delete this task."
+msgstr "لا يمكن حذف هذه المهمة إلا للمسؤولين ومدير المشروع ومديريه المشاركين."
+
+#: projects/archive.py
+msgid "Something was already added to this task (a comment, a file, a subtask, a link, a block or a status change), so it can only be archived."
+msgstr "أُضيف شيء إلى هذه المهمة من قبل (تعليق أو ملف أو مهمة فرعية أو ربط بمهمة أخرى أو توقف أو تغيير حالة)، لذا لا يمكن إلا أرشفتها."
+
+#: templates/projects/task_confirm_delete.html
+msgid "Nothing was added to this task yet, so it can be deleted instead of archived. It is deleted for good: this can't be undone."
+msgstr "لم يُضف شيء إلى هذه المهمة بعد، لذا يمكن حذفها بدلًا من أرشفتها. تُحذف نهائيًا، ولا يمكن التراجع عن ذلك."
+
+#: templates/projects/project_confirm_delete.html
+#, python-format
+msgid "Nothing was added to the project <strong>%(name)s</strong> yet (no task, and nobody in its team besides its manager), so it can be deleted instead of archived."
+msgstr "لم يُضف شيء إلى المشروع <strong>%(name)s</strong> بعد (لا مهام، ولا أحد في فريقه غير مديره)، لذا يمكن حذفه بدلًا من أرشفته."

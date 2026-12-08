@@ -337,8 +337,9 @@ def project_edit(request, pk):
 
 @login_required
 def project_delete(request, pk):
-    """Only admins delete projects, and only archived ones (release 1.6, projects/archive.py). A page asks to type
-    the project's name first; the project is deleted when that page is sent with the right name."""
+    """Admins delete archived projects (release 1.6, projects/archive.py); admins and the project's manager delete a
+    project nothing was added to yet (the owner's second points, 2026-12-08). A page asks to type the project's name
+    first; the project is deleted when that page is sent with the right name."""
     project = get_object_or_404(visible_projects(request), pk=pk)
     problem = delete_problem(project, request.user)
     if problem:
@@ -735,8 +736,9 @@ def task_restore(request, pk):
 
 @login_required
 def task_delete(request, pk):
-    """Shows a confirmation page first; the task is only deleted when that page is sent. Release 1.6: admins only,
-    and only an archived task (projects/archive.py); the others archive it instead."""
+    """Shows a confirmation page first; the task is only deleted when that page is sent. Release 1.6: admins delete
+    an archived task (projects/archive.py); the people who may archive a task delete it while nothing was added to it
+    yet (the owner's second points, 2026-12-08). Everything else is archived instead."""
     task = get_object_or_404(visible_tasks(request).select_related("project"), pk=pk)
     problem = delete_problem(task, request.user)
     if problem:

@@ -262,7 +262,9 @@ As built (`projects/archive.py`, the one place for these rules):
   the others). In the admin panel, the delete page and "Delete selected" are refused when any chosen item isn't
   archived, and the tasks table of a project deletes nothing. `delete_project` and `delete_task` in
   `projects/archive.py` are the only code that deletes them, and a guard refuses deleting anything not archived,
-  whatever the path; `projects/tests/test_status.py` fails if other code deletes a project or a task.
+  whatever the path; `projects/tests/test_status.py` fails if other code deletes a project or a task. (Changed on
+  2026-12-08: an item nothing was added to yet is deleted by the people who may archive it, see the second points,
+  item 3.)
 
 ## Release 1.6 decisions (tickets)
 
@@ -369,12 +371,20 @@ not released yet. None of them needs a database change. Built in this order, one
    asks when it was changed (`data-confirm-change` in `static/js/confirm.js`, set by `ask_before_change` in
    `projects/forms.py`); a project form with a changed status and manager asks both in one window. The new task and
    new project forms don't ask (nothing changes), nor does the admin panel (its Save button is the step).
-3. **Delete an empty task or project** (To do). Without archiving it first, by the people who may archive it (a task:
-   admins, the manager, the co-managers; a project: admins and the main manager), with no time limit, after a
+3. **Delete an empty task or project** (**Done**). Without archiving it first, by the people who may archive it (a
+   task: admins, the manager, the co-managers; a project: admins and the main manager), with no time limit, after a
    confirmation. Empty means, for a task: no comment, file, subtask or link to another task, never blocked, not made
    from a ticket, and still To do (editing its title or dates adds nothing); for a project: no task (archived ones
    count) and nobody in the team besides the manager. Anything else can only be archived; deleting an archived item
    stays for admins only, as before.
+   As built: "still To do" means To do since it was made (its history has no other status, so a task started and
+   put back, or made as In progress, isn't empty); a subtask counts even archived, a link either way, a block even
+   ended. A "Delete" button beside "Archive" on the item's page opens the existing confirmation page (a project's
+   name is typed again; its Cancel now goes back to the project's page, not the edit form). The admin panel follows
+   the same rule; Administration > Projects still shows Delete only for archived projects. The rule is written once
+   (`empty_tasks`, `empty_projects` and `delete_problem` in `projects/archive.py`, one query each), checked again
+   with the item's row locked when it is deleted, and the guard lets only an archived or empty item be deleted,
+   whatever the path. Its bell entries go with it; the Activity keeps "deleted the task" as before.
 4. **Validation by the manager or a co-manager** (To do). Mandatory in every project: the "Approval before done"
    option goes away. Admins still approve, as a backstop. The manager and the co-managers (and admins) set Done
    directly, also on their own tasks; everyone else asks for approval. Tasks already done stay done: nothing is

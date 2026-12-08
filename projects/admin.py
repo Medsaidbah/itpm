@@ -8,7 +8,7 @@ from simple_history.admin import SimpleHistoryAdmin
 
 from accounts.models import User, people_who_can_work
 
-from .archive import delete_project, delete_task, keep_archive_state
+from .archive import delete_problem, delete_project, delete_task, keep_archive_state
 from .blocking import BlockingReasonForm
 from .status import change_status, take_new_status
 from .models import Attachment, Comment, Project, ProjectMember, Task
@@ -25,10 +25,13 @@ class ArchivedReadOnlyMixin:
         return super().has_change_permission(request, obj)
 
     def has_delete_permission(self, request, obj=None):
-        # Release 1.6: admins only (the only people of the admin panel), and only an archived item. Also asked for
-        # each item of the bulk delete ("Delete selected"), and for the tasks deleted with a project.
-        if obj is not None and obj.pk is not None and not self.archived_now(obj):
-            return False
+        # Release 1.6: the app's rule (projects/archive.py delete_problem), read from the database: an archived item,
+        # or one nothing was added to yet. Also asked for each item of the bulk delete ("Delete selected"), and for
+        # the tasks deleted with a project.
+        if obj is not None and obj.pk is not None:
+            current = type(obj).objects.filter(pk=obj.pk).first()
+            if current is None or delete_problem(current, request.user):
+                return False
         return super().has_delete_permission(request, obj)
 
     def delete_model(self, request, obj):
