@@ -88,6 +88,14 @@ Build the new image, stop the old container, start the new one with the same set
 (migrations run automatically). Keep the previous image tag to roll back; migrations are designed to be
 backward-compatible, but take a database backup before every update.
 
+An update can also come with the database already migrated (1.6.0, from 1.0.2): the live database you sent was
+migrated and checked on a copy, and comes back as a separate SQL file. Then put that file in place instead of
+starting the new image on the old database; the new image finds nothing left to migrate. The steps, the checks
+and the way back are in `MANAGER-README.txt`.
+
+Served under a path (for example `https://ddi.mtnima.gov.mr/mchariee/`): the app has no setting for a path prefix;
+the proxy in front of it provides it. Keep that configuration as it is across updates.
+
 ## 8. What was verified, and what was not
 
 Verified by the developer with the real `Dockerfile` (but on a stand-in Ubuntu 24.04 / Python 3.12 base,

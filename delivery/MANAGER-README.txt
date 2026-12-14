@@ -1,59 +1,60 @@
-Mchariee - test / interim server pack, version 1.5.0
+Mchariee - update pack, version 1.6.0 (from 1.0.2, the version running now)
 ===================================================================
 
 Files in this pack
-  mchariee-1.5.0.tar      the application image (Docker)
-  docker-compose.yml      the app + its PostgreSQL 16 database (database runs as a second container)
-  docker.env.example      the settings to copy to docker.env and fill in
+  mchariee-1.6.0.tar      the application image (Docker)
+  docker-compose.yml      the app + its PostgreSQL 16 database, as before: only the image tag changed (itpm:1.6.0)
+  docker.env.example      the list of settings: unchanged since 1.0.2, so your docker.env stays exactly as it is
   DEPLOY-DOCKER.md, EMAIL-M365-SETUP.md   guides
-The database content is a separate file (mchariee-manager-data.zip), sent privately.
-Nothing in this pack contains a password.
+  CHANGELOG.md            what changed since 1.0.2, for the people who use the app and for you
+                          (each version's "What MTNIMA needs to know")
+Sent separately: the migrated database (a plain SQL file made with pg_dump, from PostgreSQL 16) and SHA256SUMS.txt
+(the checksums of the pack and of the database file). Nothing in this pack contains a password.
 
-What you need: a server with Docker and Docker Compose, ~1 GB free RAM, a few GB of disk.
+What this update is
+  The live database you sent was migrated to 1.6.0: every migration since 1.0.2 is applied, and it was checked
+  (row counts before and after, the pages, what each role may see and do). The migrations only add tables, columns
+  and choices: nothing was deleted, renamed or rewritten.
+  The look changes (the national graphic charter: the green band with the State's emblem, new colours and fonts);
+  how the app is used does not change. See CHANGELOG.md.
+
+What stays yours, unchanged
+  - your docker.env (no new setting; the same email settings);
+  - the itpm_media volume (the uploaded files: they are NOT in the database file, so keep the volume as it is);
+  - your proxy, its certificate, and the way it serves the app under https://ddi.mtnima.gov.mr/mchariee/
+    (the app has no setting for this path: keep doing exactly what you do for 1.0.2);
+  - the two scheduled jobs (reminders, outbox) and the nightly backups (see DEPLOY-DOCKER.md).
+
+Before you start
+  - Keep the database file you sent us, unchanged, and the 1.0.2 image (do not delete it): together they are the
+    way back.
+  - The live app stays stopped from the moment you made that database file until step 4: anything typed into the
+    old app after that moment would not be in the migrated database.
+  - Check the files you received:  sha256sum -c SHA256SUMS.txt   (Windows: Get-FileHash <file> -Algorithm SHA256)
 
 1. Load the image
-     docker load -i mchariee-1.5.0.tar
+     docker load -i mchariee-1.6.0.tar
 
-2. Create the settings file
-     copy docker.env.example docker.env      (Windows)   /   cp docker.env.example docker.env   (Linux)
-   Edit docker.env:
-     SECRET_KEY=<a long random value>
-     DB_PASSWORD=<a strong password; used only between the two containers>
-     ALLOWED_HOSTS=<the name or IP people type in the browser>
-     SITE_URL=http://<same name or IP>:8000        (it is used for the links inside emails)
-     BIND_ADDRESS=0.0.0.0                          (so other computers can reach port 8000)
-     HTTPS=False                                   (True only behind a proxy with a certificate)
-   Email (Microsoft 365 SMTP). You will receive the mailbox password separately:
-     EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-     EMAIL_HOST=smtp.office365.com
-     EMAIL_PORT=587
-     EMAIL_USE_TLS=True
-     EMAIL_HOST_USER=ddi-notifications@mtnima.gov.mr
-     EMAIL_HOST_PASSWORD=<given separately>
-     DEFAULT_FROM_EMAIL=ddi-notifications@mtnima.gov.mr
-   Keep the three DJANGO_SUPERUSER_* lines commented (with #): the accounts come with the data below.
-   Each setting name must appear only once in the file.
+2. Use the new docker-compose.yml, or change the image tag in yours to itpm:1.6.0
+   (in the manifest: registry-mtnima.gov.mr/ddirepo/mchariee:1.6.0).
 
-3. Start the database only, then load the data
+3. Put the migrated database in place, the way you prefer, into PostgreSQL 16 or newer, into an empty database.
+   For example, into the stack's own PostgreSQL (use your DB_USER and DB_NAME if you changed them):
      docker compose --env-file docker.env up -d db
-     (wait 15 seconds)
-     docker compose --env-file docker.env cp mchariee-manager-data.sql db:/tmp/data.sql
+     docker compose --env-file docker.env cp <migrated database>.sql db:/tmp/data.sql
      docker compose --env-file docker.env exec -T db psql -U itpm_user -d itpm -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
      docker compose --env-file docker.env exec -T db psql -U itpm_user -d itpm -v ON_ERROR_STOP=1 -f /tmp/data.sql
-   (use your DB_USER and DB_NAME if you changed them in docker.env)
+     docker compose --env-file docker.env exec -T db rm /tmp/data.sql
 
 4. Start the application
      docker compose --env-file docker.env up -d
-     Check: http://<server>:8000/healthz/  must answer "ok". Then log in with an existing account.
-     If someone forgot a password: docker compose --env-file docker.env exec web python manage.py changepassword <username>
+   Its log says "No migrations to apply": the database is already at 1.6.0.
+   Check, through your proxy: https://ddi.mtnima.gov.mr/mchariee/healthz/ answers "ok"; the login page shows the
+   green band with the emblem; log in with an existing account and open a project.
 
-5. Two scheduled jobs (cron or Windows Task Scheduler), from the folder of docker-compose.yml:
-     every day at 07:00 : docker compose --env-file docker.env --profile jobs run --rm reminders
-     every 10 minutes   : docker compose --env-file docker.env --profile jobs run --rm outbox
+Going back to 1.0.2
+  Stop the app, put back the database file you sent us (step 3 with that file), and start the 1.0.2 image.
+  Anything done in 1.6.0 meanwhile is lost. Never start 1.0.2 on the migrated database.
 
-6. Backups (please keep them): every night
-     docker compose --env-file docker.env exec -T db pg_dump -U itpm_user -d itpm --no-owner --no-privileges -f /tmp/backup.sql
-     docker compose --env-file docker.env cp db:/tmp/backup.sql <backup folder>/itpm-<date>.sql
-   and the Docker volume itpm_media (uploaded files). NEVER run "docker compose down -v": it deletes the data.
-
-7. Logs: docker compose --env-file docker.env logs web --tail 50
+Logs: docker compose --env-file docker.env logs web --tail 50
+NEVER run "docker compose down -v": it deletes the database and the uploaded files.

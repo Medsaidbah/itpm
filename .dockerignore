@@ -30,5 +30,9 @@ docker.env.example
 *.backup
 live-copy
 backup
+# The design reference (the national graphic charter's PDF and source files) and the editor's settings: the app
+# only needs the fonts and the emblem, which are in static/
+professionel-design
+.vscode
 # Only for the migration rehearsal (scripts/rehearse-migrations.ps1)
 docker-compose.rehearsal.yml

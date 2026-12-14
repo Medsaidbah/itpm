@@ -74,9 +74,18 @@
 
 ### What MTNIMA needs to know
 
-- **No new settings.** `docker.env` stays exactly as it is.
+- **This delivery (the live app runs 1.0.2).** The live database was migrated to 1.6.0 on a copy, checked, and comes
+  back as a separate SQL file, with the 1.6.0 image: put the file in place, then start the image (it finds nothing
+  left to migrate). Steps, checks and the way back: `delivery/MANAGER-README.txt`. Keep the `itpm_media` volume
+  (uploaded files are not in the database file), `docker.env`, and the proxy's configuration for the
+  `/mchariee/` path as they are.
+- **No new settings since 1.0.2.** `docker.env` stays exactly as it is.
+- **New files in the image, nothing to configure:** the charter's fonts (Louguiya, in `static/vendor/fonts/`) and
+  the State's emblem (`static/img/emblem.svg`).
 - **Database migrations: `projects/0013`, `projects/0014`, `accounts/0010`, `projects/0015` and `accounts/0009`.** They apply by themselves when the new version
-  starts. Nothing is deleted, renamed or rewritten. From 1.4.0 or earlier, the migrations listed under 1.5.0 come first.
+  starts. Nothing is deleted, renamed or rewritten. From 1.4.0 or earlier, the migrations listed under 1.5.0 come first;
+  from 1.0.2 (the live version) that means, in order: `accounts/0008`, `projects/0010`, `projects/0011`,
+  `projects/0012`, then the 1.6.0 ones below.
   - `projects/0013` adds one column to the projects and to their history (`requires_approval`, false for every
     existing project; the app no longer reads it, because approval now applies to every project). The new task
     status and the new notification kinds only add choices: no SQL, no data changed.
@@ -89,8 +98,10 @@
   - `accounts/0009` only adds the "External (tickets only)" role to the list of roles: no SQL, no data changed.
   - `accounts/0010` adds an optional file and a reply (text, who, when) to the feedback, empty for every
     existing remark.
-- **How to update:** back up the database and the `itpm_media` volume first, keep the 1.5.0 image, then start the new
-  image with the same `docker.env` and volumes.
+- **How to update, in general:** back up the database and the `itpm_media` volume first, keep the previous image,
+  then start the new image with the same `docker.env` and volumes.
+- **Going back to 1.0.2 after this delivery:** stop the app, put back the database file that was sent for the
+  migration, and start the 1.0.2 image. Never start 1.0.2 on the migrated database.
 - **Going back to 1.5.0** works on the same database (it ignores the new column, and the database fills in "off" when
   1.5.0 creates a project), but first settle every task awaiting approval (approve it or send it back): 1.5.0 doesn't
   know that status, and the board and the printed report of its project would fail to open. Approval notifications
